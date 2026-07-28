@@ -1,0 +1,68 @@
+# PopaPost
+
+PopaPost is a multi-tenant publishing scheduler for non-profits. The MVP lets
+operators select approved WhatsApp groups, create a post once, schedule it in
+their organization timezone, and track its delivery state.
+
+## Architecture
+
+- `apps/web` - Next.js 15 operator dashboard and authenticated server actions
+- `packages/core` - framework-independent publication and delivery contracts
+- `packages/adapter-whatsapp` - thin WAHA HTTP adapter
+- `packages/delivery-worker` - service-role scheduling and delivery process
+- `packages/ui` - shared shadcn-style presentation primitives
+- `supabase` - ordered Postgres migrations, RLS, Auth, and private Storage
+
+Browser code never receives WAHA credentials, Supabase service-role credentials,
+provider destination identifiers, or private media paths. Delivery transitions
+are database-fenced and accepted provider submissions are never blindly retried.
+
+## Local development
+
+Prerequisites:
+
+- Node.js 22
+- pnpm 9
+- access to the linked Supabase project
+- Docker Desktop and a paired WAHA GOWS session for WhatsApp workflows
+
+Create `apps/web/.env.local` from `apps/web/.env.example`, then run:
+
+```powershell
+pnpm install
+pnpm dev
+```
+
+The web app defaults to `http://localhost:3000`. Probe the port first when other
+development servers may be active. Environment values used by Node processes
+must be set in the same PowerShell session that starts the process.
+
+Run the quality gates with:
+
+```powershell
+pnpm --filter @popapost/core test
+pnpm --filter @popapost/adapter-whatsapp test
+pnpm --filter @popapost/delivery-worker test
+pnpm type-check
+pnpm build
+```
+
+Run the delivery process only after reviewing its private environment and the
+scheduled target content:
+
+```powershell
+pnpm --filter @popapost/delivery-worker run:continuous
+```
+
+The worker must be supervised in deployment. A terminal-bound local process is
+not a production scheduler.
+
+## Documentation
+
+- `docs/PROGRESS.md` - current implementation and validation truth
+- `docs/STEP_6_MVP_LAUNCH_PLAN.md` - Schedule and production launch plan
+- `packages/delivery-worker/README.md` - worker configuration and outcome rules
+- `DESIGN.md` - UI tokens and component conventions
+
+Do not store secrets, phone numbers, provider identifiers, captions, signed
+URLs, private media, or WAHA session state in source control or documentation.

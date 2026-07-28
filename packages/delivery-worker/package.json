@@ -1,0 +1,26 @@
+{
+  "name": "@popapost/delivery-worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "fake-waha": "tsx scripts/fake-waha-server.ts",
+    "run:once": "tsx src/run-once.ts",
+    "run:continuous": "tsx src/run-continuous.ts"
+  },
+  "dependencies": {
+    "@popapost/adapter-whatsapp": "workspace:*",
+    "@popapost/core": "workspace:*",
+    "@supabase/supabase-js": "^2.110.8",
+    "base64-js": "^1.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.10"
+  }
+}

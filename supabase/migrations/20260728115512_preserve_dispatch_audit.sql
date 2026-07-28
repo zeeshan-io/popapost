@@ -1,0 +1,2 @@
+ALTER TABLE public.delivery_runtime
+	DROP CONSTRAINT delivery_runtime_dispatch_requires_claim;
