@@ -1,8 +1,10 @@
 import { cn } from "@popapost/ui";
 import type { DeliveryAggregate } from "@popapost/core";
 
+export type DeliveryDisplayState = DeliveryAggregate | "canceled";
+
 const DELIVERY_PRESENTATION: Record<
-  DeliveryAggregate | "canceled",
+  DeliveryDisplayState,
   { label: string; className: string }
 > = {
   scheduled: {
@@ -27,12 +29,16 @@ const DELIVERY_PRESENTATION: Record<
   },
 };
 
+export function getDeliveryStatusPresentation(status: DeliveryDisplayState) {
+  return DELIVERY_PRESENTATION[status];
+}
+
 export function DeliveryStatusBadge({
   status,
 }: {
-  status: DeliveryAggregate | "canceled";
+  status: DeliveryDisplayState;
 }) {
-  const presentation = DELIVERY_PRESENTATION[status];
+  const presentation = getDeliveryStatusPresentation(status);
 
   return (
     <span

@@ -5,3 +5,4 @@ export * from "./delivery";
 export * from "./publication";
 export * from "./validation";
 export * from "./post-list";
+export * from "./schedule";

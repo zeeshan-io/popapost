@@ -1,6 +1,6 @@
 # Step 6 - Schedule and MVP Launch Plan
 
-> Status: Reviewed; awaiting implementation approval
+> Status: Implemented locally through production packaging; owner-controlled deployment gates remain
 > Planning date: July 28, 2026
 > Owners: PopaPost engineering and product owner
 > Governing guidance: `DESIGN.md`, `/ui-development`, `/backend-development`, `/supabase`
@@ -20,7 +20,7 @@ delivery/read analytics are not launch requirements.
 ## Recommended Order
 
 1. Establish private source control and a known-good baseline.
-2. Implement a bounded, read-only Schedule agenda.
+2. Implement bounded, read-only Schedule Calendar and Agenda views.
 3. Prepare the domain and hosting account in parallel with Schedule work.
 4. Deploy the web app, delivery worker, and WAHA on one private Docker network.
 5. Complete one controlled production schedule, restart, and recovery proof.
@@ -28,8 +28,9 @@ delivery/read analytics are not launch requirements.
 7. Add authenticated WAHA acknowledgments after MVP launch unless beta feedback
    makes recipient/device confirmation a launch requirement.
 
-This order intentionally avoids building a rich calendar before the delivery
-process can survive a terminal, process, or machine restart.
+This order keeps the implemented month calendar read-only and defers rich
+calendar mutations until the delivery process survives a terminal, process,
+or machine restart.
 
 ## Definition of Shipped
 
@@ -103,10 +104,12 @@ true:
 
 ### Included in the MVP
 
-- `/dashboard/schedule` as a server-rendered monthly agenda.
-- `?month=YYYY-MM` URL state with strict server validation.
+- `/dashboard/schedule` as server-rendered monthly Calendar and Agenda views.
+- Strictly validated `month`, `view`, and current-month `day` URL state.
 - Previous month, Today, and Next month navigation.
 - Organization timezone shown near the agenda heading.
+- A stable six-week month grid with compact mobile counts, capped desktop
+  summaries, keyboard navigation, and a selected-day agenda.
 - Entries grouped by organization-local date and ordered by instant.
 - Safe post title/caption excerpt, local time, approved group names, destination
   count, and derived operator status.
@@ -128,15 +131,14 @@ dedicated read RPC is a measured follow-up, not implicit unbounded work.
 
 - Drag-and-drop rescheduling.
 - Recurring schedules.
-- Week/day views and a third-party calendar dependency.
+- Week/day calendar layouts and a third-party calendar dependency.
 - Inline cancellation, manual force-send, or bulk operations.
 - Private image thumbnails or signed media URLs.
 - Realtime subscriptions; navigation refresh is sufficient for the beta MVP.
 - Recipient read/delivery analytics.
 
-The agenda is the correct first Schedule experience because it answers what is
-going out, when, where, and in what state without introducing mutation and
-calendar-layout risk into the launch path.
+The read-only Calendar and Agenda answer what is going out, when, where, and in
+what state without introducing mutation risk into the launch path.
 
 ## Target Schedule Read Path
 
@@ -632,6 +634,8 @@ multi-region availability, or multi-platform delivery is added to the MVP.
 
 ## Exact Next Action
 
-Start 6A: initialize the private Git repository, review ignore rules and staged
-content for secrets/private artifacts, update the stale README, and record the
-current 58-test/type-check/build baseline before Schedule implementation.
+Provision the organization-owned domain and clean VPS, restore access to the
+private GitHub repository, and execute `docs/DEPLOYMENT.md`. Before beta access,
+capture staging query-plan evidence, domain/TLS/Auth checks, private WAHA
+readiness, one controlled two-minute production send, and worker/host restart
+proof without resending submitted or ambiguous work.

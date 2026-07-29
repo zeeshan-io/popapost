@@ -221,6 +221,36 @@ Predominantly flat. Depth is communicated through borders, not shadows.
 - Alternating: no zebra stripes (too busy). Hover: `canvas-soft`
 - Status column uses badge pills
 
+### Month Calendars
+
+- Use a Sunday-start, seven-column grid with one stable six-week layout so
+	month navigation does not shift the surrounding page.
+- Calendar and Agenda are URL-based view modes presented as one segmented
+	control. Changing view preserves the validated month.
+- Desktop day cells are at least 112px tall. Show at most two compact event
+	summaries, then a textual `+N more` indicator; never expand one row based on
+	event count. Within that cap, show Attention required, Sending, and Scheduled
+	items before completed or canceled items so actionable work is never hidden
+	behind history.
+- Mobile day cells remain square and show only the day number, event count, and
+	semantic status indicators. Selecting a day reveals its full agenda below
+	the grid instead of forcing event text into narrow cells. Keep the count and
+	at most two highest-priority status dots on one compact row inside the cell;
+	the accessible day label and selected-day agenda retain the complete status
+	breakdown.
+- Days outside the current month remain visible but muted and non-interactive.
+	The selected day uses `primary-soft`; today uses a primary outline or text
+	treatment. Neither state relies on color alone.
+- Use semantic status tokens and text labels. Calendar dots may support quick
+	scanning on mobile, but the selected-day agenda must expose the full textual
+	status. Desktop event summaries use a subtle status-colored outline so their
+	meaning remains distinct from today and selected-day treatments.
+- The grid must fit the viewport without horizontal scrolling at 390px. Day
+	controls retain a 44px minimum target, visible focus, and an accessible date
+	label.
+- Month navigation, timezone context, partial-result notice, empty state, and
+	query errors remain outside the reusable grid template.
+
 ### Empty States
 
 - Centered, max-width 320px

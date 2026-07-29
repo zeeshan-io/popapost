@@ -2,9 +2,9 @@
 
 > Single source of truth for implementation status. Update after each sub-step, review, migration, build, and runtime verification.
 
-**Last updated:** July 28, 2026
+**Last updated:** July 29, 2026
 **Current phase:** Phase 1 — MVP skeleton
-**Current focus:** Step 6 Schedule agenda and production MVP launch preparation
+**Current focus:** Freeze the post-pilot Step 6 baseline, then implement Step 7 self-service WhatsApp and connection safety
 
 ## Phase 1 Plan
 
@@ -15,8 +15,9 @@
 | 3 | Create Post flow | Complete | Passed | Passed |
 | 4 | Posts list and post states | Complete | Passed | Passed |
 | 4E | Edit scheduled posts before delivery starts | Complete | Passed | Passed |
-| 5 | WhatsApp delivery orchestration and scheduling worker | In progress | Core/adapter/worker/web checks passed | Fake end-to-end and one controlled real submission passed |
-| 6 | Schedule view and MVP launch | Planned | Included in prior build | Not started |
+| 5 | WhatsApp delivery orchestration and scheduling worker | Complete locally | Core/adapter/worker/web checks passed | Fake end-to-end and controlled real timing proof passed |
+| 6 | Schedule view and MVP launch | In progress | Schedule and production images pass | Local runtime passed; domain/VPS production proof blocked externally |
+| 7 | Self-service WhatsApp, permissions, and outage safety | Planned and approved | Not started | Required before first production beta send |
 
 ## Completed
 
@@ -296,12 +297,13 @@
 
 ## Known Issues and Follow-ups
 
-- The repository has not yet been initialized with Git. Do not assume working-tree history exists.
+- Local Git baseline commit `8fb31be` and tag `step-5-complete` exist. The configured private GitHub remote returns `Repository not found`; no remote backup is claimed.
 - The integrated browser lost its authentication cookie during the laptop shutdown; it correctly redirects to login. The authenticated action/RLS path was reverified with a disposable owner session instead of changing or requesting the account password.
-- Hosted Supabase cannot reach WAHA on `127.0.0.1`; production scheduling needs a reachable, authenticated worker boundary. Local continuous mode is proven, but it still needs an operating-system service or process supervisor for restart-on-failure.
+- Hosted Supabase cannot reach WAHA on `127.0.0.1`. The production Compose topology resolves this with a continuous worker and web process on WAHA's private Docker network; clean-VPS and production restart proof remain pending.
 - WAHA provider acceptance is persisted as `submitted`. A documented signed GOWS webhook/status contract or explicit operator confirmation is still required before implementing `delivered` transitions.
 - `@popapost/web` does not yet have a unit-test harness; the delivery read-model change is validated by type-check/build and authenticated desktop/mobile browser coverage.
 - The development console can show aborted superseded React Server Component requests during reload/navigation and a non-functional `/serviceWorker.js` 404. Neither affected the validated Step 3 route, static chunks, actions, or persistence flow.
+- Linked PostgREST does not expose query plans. Run `EXPLAIN (ANALYZE, BUFFERS)` for the bounded Schedule query on staging before production cutover; no speculative index migration was added.
 
 ### Step 6 - Schedule and MVP launch plan
 
@@ -314,6 +316,162 @@
 - Independent architecture/security/product-scope review found no current-code blocker and agreed with the plan's architecture. The plan was tightened with an exact 200-destination bounded query shape, half-open UTC month range, evidence-driven composite-index gate, worker-only production scheduler boundary, explicit web/worker secret separation, health response contract, private WAHA reachability proof, normal-order recovery evidence, and beta alert thresholds.
 - Implementation blockers are explicit exit gates rather than unresolved design choices: Git baseline before Step 6B; query-plan/index evidence before Step 6C; and restart policy, secret separation, plus private WAHA topology proof before production scheduling.
 - Exact next implementation action remains Step 6A source-control and baseline setup after plan approval.
+
+#### 6A - Source-control and baseline gate
+
+- Initialized a local Git repository on `main`, hardened `.gitignore`, removed the superseded privacy-sensitive `schedule-proof.mjs`, excluded generated TypeScript metadata, and replaced the obsolete research-only README with current architecture and safe development guidance.
+- Staged-file review passed with zero likely secret matches, zero generated/private artifacts, and no patch-integrity errors. The test JPEG, Playwright captures, Next/Turbo output, linked Supabase metadata, logs, environment files, and WAHA state are visibly ignored.
+- Full baseline passed: 36 core tests, 6 WhatsApp adapter tests, 16 delivery-worker tests, all five package type-checks, and the production Next.js build.
+- Independent security review found no secret, privacy, generated-artifact, or documentation blocker. Local rollback commit `8fb31be` and tag `step-5-complete` were created.
+- External blocker: the documented private GitHub remote returned `Repository not found`, so no push is claimed. The repository owner must create the private repository or grant this machine access before the local baseline can be published.
+
+#### 6B - Schedule domain contract
+
+- Added strict `YYYY-MM` validation and Temporal-based organization-timezone month conversion in `@popapost/core`. Ranges are explicit half-open UTC intervals with previous/next month values; local month derivation is safe at UTC boundary crossings.
+- Focused validation passed 12 tests covering Toronto DST, leap year, year rollover, malformed months, invalid timezones/instants, and local month boundaries. Core type-check passed.
+- The first focused test exposed an unsupported `ZonedDateTime.toPlainYearMonth()` runtime chain in the installed Temporal polyfill. The implementation now reads validated zoned year/month fields directly; the durable lesson is recorded in repository memory.
+- Independent domain review found no blocker and confirmed strict validation, exception safety, half-open semantics, framework independence, and test coverage.
+- Query-plan evidence remains a staging deployment gate because linked PostgREST returned HTTP 406 for the plan media type; no speculative index migration was added.
+
+#### 6C/6D - Schedule read model and agenda
+
+- Added an authenticated, explicitly organization-scoped, four-query bounded read model: at most 200 month destination rows followed by ID-bounded posts, selected channels, and deliveries reads. There are no per-entry queries and the model serializes no provider IDs, media paths, creator identities, message IDs, or service-role data.
+- Added the read-only monthly agenda with strict `?month=YYYY-MM`, organization-local grouping, Previous/Today/Next navigation, selected group names, destination counts, existing delivery aggregate statuses, invalid-month notice, partial-results notice, load error, and empty month state.
+- A capped group cannot appear fully Sent when its destination set is cut by the 200-row boundary. Edit remains optimistic UI only; the database RPC is authoritative.
+- Browser review found a React streaming defect where resolved agenda markup remained zero-sized while a loading fallback stayed visible. The bounded read now resolves at the page boundary without streaming. The unused skeleton was removed.
+- Production browser validation passed for populated July 2026, invalid month fallback, empty August, correct navigation URLs, two Sent badges, zero stale Edit links, semantic headings, and zero desktop overflow. The final sequential 390 px regression remains part of the closeout gate.
+
+#### 6D extension - Calendar view
+
+- Added Calendar as the default Schedule view while preserving the existing
+	Agenda at `?view=agenda`. Both views reuse the same authenticated bounded
+	month read; no Supabase query, delivery transition, worker, or WAHA path was
+	added or changed.
+- Added a framework-independent 42-day Sunday-first month shape and
+	organization-local current-date helper in `@popapost/core`. Twenty-two
+	focused Schedule tests cover stable six-week layout, leap month, Sunday
+	alignment, malformed months, timezone date boundaries, DST, and navigation.
+- Added the data-agnostic `MonthCalendar` template in `@popapost/ui`. It owns
+	grid structure, semantic rows/cells, responsive dimensions, selected/today
+	presentation, roving tab stop, Arrow keys, Home/End, visible focus, and
+	render slots; it imports no PopaPost domain, Supabase, Next.js, or status
+	types.
+- App composition owns status markers, post summaries, selected-day agenda,
+	timezone grouping, Edit links, and URL state. `month`, `view`, and a strictly
+	current-month `day=YYYY-MM-DD` survive refresh/back-forward; malformed day
+	values safely fall back.
+- Updated `DESIGN.md` with the calendar pattern: stable six-week grid, two-item
+	desktop cap, compact mobile counts, selected-day mobile details, muted
+	adjacent days, semantic statuses, and no horizontal scrolling.
+- Updated the Schedule Figma reference file with 1440px desktop and 390px mobile
+	calendar frames. No published Figma library assets existed, so code tokens
+	remained source of truth and the frames are implementation references only.
+- Browser validation passed against a clean production server at 1440px and
+	390x844: populated July, empty August, malformed day fallback, invalid month
+	notice, Calendar/Agenda round-trip, month/view preservation, selected-day
+	details, URL persistence through reload, ArrowRight focus/selection, dynamic
+	calendar label, and zero horizontal overflow.
+- Independent review initially found missing URL-backed day state and grid
+	keyboard navigation. Both were repaired and directly retested. Final review
+	reports no blocking correctness, accessibility, timezone, modularity,
+	security, or tenancy finding. Residual gap: `@popapost/web` still lacks a
+	unit-test harness for the Schedule read model/presentation; browser evidence
+	and core tests are the current MVP gate.
+- Added `docs/MVP_DEPLOYMENT_CHECKLIST.md`, sequencing credential rotation,
+	private Git, domain/VPS, Supabase readiness, secret installation, private
+	stack deployment, product smoke tests, controlled timing/restart proof, and
+	beta operations. One VPS remains the MVP recommendation; Vercel is deferred
+	because worker and WAHA still require persistent VPS infrastructure.
+- Created two clearly marked validation posts through the normal authenticated
+	Create Post workflow, including the private JPEG upload, client/server
+	validation, approved-group selection, and atomic finalization. Exactly one is
+	scheduled for July 28 at 11:30 p.m. and one for July 29 at 9:00 a.m. in
+	America/Toronto. Agenda independently shows one copy of each as Scheduled and
+	editable. No continuous worker was running, so no send or delivery-row
+	mutation was forced during the UI exercise.
+- Calendar event blocks now reuse the authoritative delivery presentation:
+	amber Scheduled, blue Sending, green Sent, rose Attention required/Failed,
+	and neutral Canceled. Desktop blocks include visible status/time text plus a
+	status-colored inset outline. Mobile cells use a neutral count and one strong
+	semantic dot per represented status; the selected-day agenda remains the
+	authoritative textual status view.
+- The two-item desktop cap now prioritizes Attention required, Sending, and
+	Scheduled before completed/canceled history. On July 28 this made the new
+	Scheduled post visible beside one Sent post with `+1 more`, instead of hiding
+	actionable work behind two earlier Sent entries. Day ARIA labels also announce
+	a lifecycle-neutral post count and status breakdown, for example `3 posts: 1
+	scheduled, 2 sent`.
+- Final production browser validation passed at 1440px and 390x844. Desktop
+	rendered the scheduled block amber and sent block green with distinct outlines;
+	mobile rendered 48x48 day controls, 6px amber/green dots, complete textual
+	selected-day statuses, and zero horizontal overflow. ArrowRight moved URL,
+	focus, pressed state, and the selected agenda from July 28 to July 29.
+- Final regression gates passed: 79 tests, web type-check, complete editor
+	diagnostics, `git diff --check`, and a fresh monorepo production build. The
+	Schedule route remained dynamic and the changes did not modify Supabase
+	queries, authorization, delivery transitions, worker behavior, or WAHA calls.
+- Fixed a 390px mobile calendar containment defect: stacking the count above
+	status dots required 25px inside a roughly 52px cell that had only about 16px
+	left below the day number, so the dots painted across the following row/day.
+	The count and at most two highest-priority status dots now share one fixed
+	15px row, and the reusable content slot clips mobile paint defensively while
+	remaining overflow-visible on desktop. Full lifecycle information remains in
+	the day ARIA label and selected-day agenda.
+- Final production geometry proof at 390x844 passed for the real mixed-status
+	July 28 cell and scheduled July 29 cell: every count/dot rectangle is inside
+	its 51.9px day button, indicators end about 4.9px above the next row, and
+	document overflow is zero. Desktop event blocks remain visible in 128.5px
+	cells. Final gates remained green: 79 tests, UI/web type-checks, editor
+	diagnostics, independent review with no blockers, production build, health
+	JSON, and `git diff --check` (apart from the existing lockfile CRLF warning).
+
+#### 6E - Production packaging and private topology
+
+- Added standalone non-root Next.js and bundled non-root worker images, Caddy, separate environment templates, restart policies, persistent WAHA state, JSON-file log rotation, and an optional BuildKit corporate-CA secret that is never copied into runtime images.
+- Compose publishes only Caddy ports 80/443. WAHA exposes port 3000 only inside an internal private network. The worker bridges private WAHA access and outbound Supabase access; web bridges public proxy and private WAHA access.
+- Metadata review proved runtime users `nextjs` and `worker`; the service-role key name exists only in worker configuration. Web receives only the public Supabase URL/anon key and server-side WAHA settings required for group synchronization.
+- Both production images build successfully. The web runtime returns HTTP 200, `{"status":"ok"}`, and `Cache-Control: no-store` as `nextjs`. The Compose healthcheck validates the JSON payload rather than accepting any successful HTML response.
+- Corporate TLS initially blocked Corepack in fresh Alpine stages. The build now mounts the CA as an optional ephemeral secret for both dependency installation and the final web build. No certificate is committed or retained in the image.
+- Health validation found middleware redirecting the public health route to HTML. `/api/health` is now excluded from session middleware and the exact JSON contract is runtime-proven.
+- Final independent review challenged the promise lifecycle in the Docker health command. It now uses module-mode top-level `await` plus a four-second abort; a valid payload exits 0 and an unreachable endpoint exits 1. No blocking security, tenancy, resend, or Schedule-semantic findings remain.
+- Added `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` with secret-file ownership, build/deploy/smoke/immutable rollback, worker silence, WAHA recovery, ambiguous no-resend handling, backups, and reboot recovery.
+- Final local gates passed: 69 tests, all five package type-checks, monorepo web/worker production builds, both Docker image builds, Compose normalization, editor diagnostics, changed-path hygiene, and client-asset secret-name scan.
+- Final local-file hygiene found `SUPABASE_SERVICE_ROLE_KEY` in ignored `apps/web/.env.local`. Web source does not consume it, Git does not track the file, Docker excludes it, and production client assets/images were clean. Because the credential was surfaced during diagnostics, rotate it in Supabase and remove it from the web-local environment before deployment; only the worker environment may receive the replacement.
+- The final sequential 390 px Schedule rerun redirected to login because the shared browser session expired. No credentials were requested or changed; earlier authenticated Schedule desktop evidence remains valid, and the protected-route mobile regression must be repeated after the owner restores a session.
+- Local packaging is complete. Clean staging VPS, private cross-service reachability, worker restart supervision, domain/TLS/Auth cutover, external port scan, and production reboot/timed-send proof require owner-provided infrastructure and remain Step 6F-6H gates.
+
+#### 6F - July 29 Masjid pilot and source-control recovery
+
+- The 5:00 p.m. America/Toronto pilot was left unchanged through its send window.
+	One continuous worker process chain and a `WORKING` GOWS session were verified
+	before and after due time.
+- The single pilot post targeted two explicitly approved Masjid groups and moved
+	from Scheduled to operator-facing Sent with Edit removed. This proves two WAHA
+	provider acceptances, not recipient/device delivery; human WhatsApp
+	confirmation remains the final observation.
+- The worker was stopped after the pilot so no later schedule can dispatch while
+	the baseline is reviewed and committed.
+- The empty private `zeeshan-io/popapost` repository now exists. Git Credential
+	Manager stores both `zeeshan-amd` and `zeeshan-io`; this repository is scoped
+	to the `zeeshan-io` credential while VS Code Copilot authentication remains
+	unchanged.
+- Sensitive local `.env` files, Next outputs, traces, and TypeScript build
+	metadata are visibly ignored, untracked, and absent from staging. The surfaced
+	service-role credential still requires rotation before any deployment.
+
+### Step 7 - Self-service WhatsApp and connection safety
+
+- Added the approved implementation plan at
+	`docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md`.
+- Shipping MVP now requires organization-owned self-service WhatsApp pairing,
+	explicit privacy-minimizing group approval, five coarse permission groups,
+	copyable team invitations, connection monitoring, pre-dispatch readiness,
+	outage/destination holds, race-safe cancellation/recovery, minimal Resend
+	alerts, and truthful permanent-disconnect retention behavior.
+- The plan prioritizes speed: one PopaPost-managed private WAHA instance, one
+	opaque session per organization, one-at-a-time invitations, no organization
+	switching, no incoming WhatsApp storage, and no Forms/Payments work before the
+	hosted WhatsApp MVP passes staging.
 
 ## Incidents and Lessons
 
@@ -328,10 +486,12 @@
 
 ## Next Steps
 
-1. Approve `docs/STEP_6_MVP_LAUNCH_PLAN.md` and begin Step 6A: private source control, ignore/secret review, stale README correction, and known-good baseline.
-2. Implement the bounded read-only Schedule agenda while the domain and VPS accounts are prepared in parallel.
-3. Deploy web, worker, and WAHA on one private Docker network, then complete domain/auth cutover and production restart/recovery evidence.
-4. Implement authenticated WAHA `message.ack` ingestion after beta launch unless confirmed device delivery becomes an explicit launch requirement.
+1. Set repository-local commit identity for `zeeshan-io`, stage/review the complete post-pilot baseline, commit/tag it, and push `main` plus the tag.
+2. Rotate the surfaced service-role key, remove it from the web-local environment, and install the replacement only at the worker boundary before deployment.
+3. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
+4. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
+5. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
+6. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
 
 ## Key Decisions — Do Not Re-ask
 

@@ -1,0 +1,282 @@
+import {
+  getScheduleDateForInstant,
+  getScheduleMonthForInstant,
+  getScheduleMonthRange,
+  isFinalizedPostStatus,
+  summarizeDeliveryAggregate,
+  type DeliveryAggregate,
+  type DeliveryStatus,
+  type FinalizedPostStatus,
+  type ScheduleMonthRange,
+} from "@popapost/core";
+import { getCurrentPostContext } from "@/lib/posts/context";
+
+export const SCHEDULE_DESTINATION_LIMIT = 200;
+
+type SearchParam = string | string[] | undefined;
+
+export interface ScheduleQueryInput {
+  month?: SearchParam;
+}
+
+export interface ScheduleDestination {
+  id: string;
+  name: string;
+}
+
+export interface ScheduleAgendaItem {
+  key: string;
+  postId: string;
+  title: string | null;
+  caption: string | null;
+  scheduledAt: string;
+  destinations: ScheduleDestination[];
+  destinationCountComplete: boolean;
+  displayState: DeliveryAggregate | "canceled";
+  canEdit: boolean;
+}
+
+export interface ScheduleAgenda {
+  items: ScheduleAgendaItem[];
+  monthRange: ScheduleMonthRange;
+  timezone: string;
+  todayDate: string | null;
+  totalDestinationCount: number;
+  loadedDestinationCount: number;
+  isPartial: boolean;
+  normalizedInvalidMonth: boolean;
+}
+
+export type ListScheduleResult =
+  | { success: true; value: ScheduleAgenda }
+  | { success: false; error: string };
+
+interface PostChannelRow {
+  id: string;
+  post_id: string;
+  channel_id: string;
+  scheduled_at: string;
+}
+
+interface PostRow {
+  id: string;
+  title: string | null;
+  caption: string | null;
+  status: string;
+  created_by: string;
+}
+
+interface ChannelRow {
+  id: string;
+  name: string;
+}
+
+interface DeliveryRow {
+  post_channel_id: string;
+  status: DeliveryStatus;
+}
+
+function singleValue(value: SearchParam): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function unique(values: readonly string[]): string[] {
+  return [...new Set(values)];
+}
+
+function safeChannelName(value: string | undefined): string {
+  const name = value?.trim();
+  return name || "Unavailable group";
+}
+
+export async function listSchedule(
+  input: ScheduleQueryInput,
+  now = new Date().toISOString()
+): Promise<ListScheduleResult> {
+  const current = await getCurrentPostContext();
+  if (!current.success) return current;
+
+  const { context, supabase } = current;
+  const requestedMonth = singleValue(input.month);
+  const currentMonth = getScheduleMonthForInstant(now, context.timezone);
+  const todayDate = getScheduleDateForInstant(now, context.timezone);
+  const requestedRange = requestedMonth
+    ? getScheduleMonthRange(requestedMonth, context.timezone)
+    : null;
+  const fallbackRange = currentMonth
+    ? getScheduleMonthRange(currentMonth, context.timezone)
+    : null;
+  const monthRange = requestedRange ?? fallbackRange;
+
+  if (!monthRange) {
+    return { success: false, error: "The schedule month could not be resolved." };
+  }
+
+  const {
+    data: destinationData,
+    error: destinationError,
+    count,
+  } = await supabase
+    .from("post_channels")
+    .select("id, post_id, channel_id, scheduled_at", { count: "exact" })
+    .eq("org_id", context.orgId)
+    .gte("scheduled_at", monthRange.startInclusive)
+    .lt("scheduled_at", monthRange.endExclusive)
+    .order("scheduled_at", { ascending: true })
+    .order("id", { ascending: true })
+    .range(0, SCHEDULE_DESTINATION_LIMIT - 1);
+
+  if (destinationError) {
+    console.error("Schedule destination query failed", {
+      code: destinationError.code,
+    });
+    return { success: false, error: "The schedule could not be loaded." };
+  }
+
+  const destinationRows = (destinationData ?? []) as PostChannelRow[];
+  const totalDestinationCount = count ?? destinationRows.length;
+  const isPartial = totalDestinationCount > destinationRows.length;
+
+  if (destinationRows.length === 0) {
+    return {
+      success: true,
+      value: {
+        items: [],
+        monthRange,
+        timezone: context.timezone,
+        todayDate,
+        totalDestinationCount,
+        loadedDestinationCount: 0,
+        isPartial: false,
+        normalizedInvalidMonth: requestedMonth !== undefined && !requestedRange,
+      },
+    };
+  }
+
+  const postIds = unique(destinationRows.map((row) => row.post_id));
+  const channelIds = unique(destinationRows.map((row) => row.channel_id));
+  const destinationIds = destinationRows.map((row) => row.id);
+
+  const [postsResult, channelsResult, deliveriesResult] = await Promise.all([
+    supabase
+      .from("posts")
+      .select("id, title, caption, status, created_by")
+      .eq("org_id", context.orgId)
+      .in("id", postIds),
+    supabase
+      .from("channels")
+      .select("id, name")
+      .eq("org_id", context.orgId)
+      .eq("is_selected", true)
+      .in("id", channelIds),
+    supabase
+      .from("deliveries")
+      .select("post_channel_id, status")
+      .eq("org_id", context.orgId)
+      .in("post_channel_id", destinationIds),
+  ]);
+
+  if (postsResult.error) {
+    console.error("Schedule post query failed", { code: postsResult.error.code });
+    return { success: false, error: "Scheduled posts could not be loaded." };
+  }
+  if (channelsResult.error) {
+    console.error("Schedule channel query failed", {
+      code: channelsResult.error.code,
+    });
+    return { success: false, error: "Scheduled groups could not be loaded." };
+  }
+  if (deliveriesResult.error) {
+    console.error("Schedule delivery query failed", {
+      code: deliveriesResult.error.code,
+    });
+    return { success: false, error: "Schedule statuses could not be loaded." };
+  }
+
+  const postsById = new Map(
+    ((postsResult.data ?? []) as PostRow[]).map((post) => [post.id, post])
+  );
+  const channelsById = new Map(
+    ((channelsResult.data ?? []) as ChannelRow[]).map((channel) => [
+      channel.id,
+      channel.name,
+    ])
+  );
+  const deliveryStatusByDestination = new Map(
+    ((deliveriesResult.data ?? []) as DeliveryRow[]).map((delivery) => [
+      delivery.post_channel_id,
+      delivery.status,
+    ])
+  );
+  const finalLoadedRow = destinationRows.at(-1);
+  const groupedRows = new Map<string, PostChannelRow[]>();
+
+  for (const row of destinationRows) {
+    const key = `${row.post_id}:${row.scheduled_at}`;
+    const group = groupedRows.get(key) ?? [];
+    group.push(row);
+    groupedRows.set(key, group);
+  }
+
+  const items = [...groupedRows.entries()].flatMap(
+    ([key, rows]): ScheduleAgendaItem[] => {
+      const firstRow = rows[0];
+      const post = postsById.get(firstRow.post_id);
+      if (!post || !isFinalizedPostStatus(post.status)) return [];
+
+      const statuses = rows.map(
+        (row) => deliveryStatusByDestination.get(row.id) ?? "scheduled"
+      );
+      const hasDelivery = rows.some((row) =>
+        deliveryStatusByDestination.has(row.id)
+      );
+      const destinationCountComplete = !(
+        isPartial &&
+        finalLoadedRow?.post_id === firstRow.post_id &&
+        finalLoadedRow.scheduled_at === firstRow.scheduled_at
+      );
+      const aggregate = summarizeDeliveryAggregate(statuses);
+
+      return [
+        {
+          key,
+          postId: post.id,
+          title: post.title,
+          caption: post.caption,
+          scheduledAt: firstRow.scheduled_at,
+          destinations: rows.map((row) => ({
+            id: row.id,
+            name: safeChannelName(channelsById.get(row.channel_id)),
+          })),
+          destinationCountComplete,
+          displayState:
+            post.status === "canceled"
+              ? "canceled"
+              : !destinationCountComplete && aggregate === "sent"
+                ? "sending"
+                : aggregate,
+          canEdit:
+            post.status === "scheduled" &&
+            !hasDelivery &&
+            (post.created_by === context.userId ||
+              context.role === "owner" ||
+              context.role === "admin"),
+        },
+      ];
+    }
+  );
+
+  return {
+    success: true,
+    value: {
+      items,
+      monthRange,
+      timezone: context.timezone,
+      todayDate,
+      totalDestinationCount,
+      loadedDestinationCount: destinationRows.length,
+      isPartial,
+      normalizedInvalidMonth: requestedMonth !== undefined && !requestedRange,
+    },
+  };
+}

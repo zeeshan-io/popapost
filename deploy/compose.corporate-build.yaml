@@ -1,0 +1,14 @@
+services:
+  web:
+    build:
+      secrets:
+        - corporate_ca
+
+  worker:
+    build:
+      secrets:
+        - corporate_ca
+
+secrets:
+  corporate_ca:
+    file: ${POPAPOST_CORPORATE_CA_FILE:?Set POPAPOST_CORPORATE_CA_FILE to a trusted PEM certificate bundle}

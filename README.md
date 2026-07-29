@@ -61,6 +61,10 @@ not a production scheduler.
 
 - `docs/PROGRESS.md` - current implementation and validation truth
 - `docs/STEP_6_MVP_LAUNCH_PLAN.md` - Schedule and production launch plan
+- `docs/DEPLOYMENT.md` - production configuration, deploy, smoke test, and rollback
+- `docs/MVP_DEPLOYMENT_CHECKLIST.md` - ordered owner and launch gates
+- `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` - approved self-service, permissions, privacy, and connection-safety scope
+- `docs/OPERATIONS.md` - health, worker, WAHA, backup, and reboot recovery
 - `packages/delivery-worker/README.md` - worker configuration and outcome rules
 - `DESIGN.md` - UI tokens and component conventions
 
