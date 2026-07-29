@@ -473,6 +473,24 @@
 	switching, no incoming WhatsApp storage, and no Forms/Payments work before the
 	hosted WhatsApp MVP passes staging.
 
+#### 7A - Credential boundary and staging prerequisite
+
+- Removed the surfaced legacy `SUPABASE_SERVICE_ROLE_KEY` from the ignored web
+	environment. Key-name verification now shows only the public Supabase URL and
+	anon key in `apps/web/.env.local`.
+- Migrated the delivery-worker runtime contract to require
+	`SUPABASE_SECRET_KEY`. There is deliberately no fallback to the legacy
+	variable, so a copied legacy key cannot silently keep a worker running.
+- Updated the worker environment template and active deployment/launch runbooks
+	to require a dedicated `sb_secret_...` key at the worker boundary and forbid
+	elevated Supabase keys in web/proxy environments.
+- Focused runner tests, delivery-worker type-check, editor diagnostics, runtime
+	key-name scans, and worker-process checks pass. The worker remains stopped.
+- Owner-controlled gate still pending: create a dedicated worker secret in
+	Supabase Settings > API Keys, install it only in a worker environment, verify
+	one safe bounded worker invocation, then disable the surfaced legacy
+	`service_role` key. No secret may be sent through chat or browser code.
+
 ## Incidents and Lessons
 
 ### July 27 — Stale participant values and unstyled reload
@@ -486,12 +504,11 @@
 
 ## Next Steps
 
-1. Set repository-local commit identity for `zeeshan-io`, stage/review the complete post-pilot baseline, commit/tag it, and push `main` plus the tag.
-2. Rotate the surfaced service-role key, remove it from the web-local environment, and install the replacement only at the worker boundary before deployment.
-3. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
-4. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
-5. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
-6. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
+1. In Supabase, create a dedicated worker `sb_secret_...` key, install it only at the worker boundary, verify one safe bounded invocation, then disable the surfaced legacy `service_role` key.
+2. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
+3. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
+4. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
+5. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
 
 ## Key Decisions — Do Not Re-ask
 

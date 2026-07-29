@@ -6,14 +6,13 @@ provider identifiers, captions, or signed URLs.
 
 ## Phase 0 - Security And Source Control
 
-- [ ] Rotate the Supabase service-role key that was found in the ignored web
-  environment file.
-- [ ] Remove `SUPABASE_SERVICE_ROLE_KEY` from `apps/web/.env.local`; install the
-  replacement only in the worker environment.
-- [ ] Create or restore access to the private GitHub repository.
-- [ ] Review `git diff`, run the full quality gates, commit the Step 6/calendar
+- [ ] Create a dedicated `sb_secret_...` key for the worker, install it as
+  `SUPABASE_SECRET_KEY`, then disable the surfaced legacy `service_role` key.
+- [x] Remove all elevated Supabase keys from `apps/web/.env.local`.
+- [x] Create or restore access to the private GitHub repository.
+- [x] Review `git diff`, run the full quality gates, commit the Step 6/calendar
   baseline, create a rollback tag, and push both.
-- [ ] Confirm no `.env`, certificate, WAHA session, private media, provider ID,
+- [x] Confirm no `.env`, certificate, WAHA session, private media, provider ID,
   or browser capture is tracked.
 
 **Exit:** A private remote contains a reviewed, reproducible revision and no
@@ -57,7 +56,8 @@ production-ready.
   from `deploy/env/*.example`.
 - [ ] Give the web only the public Supabase URL/anon key and server-side WAHA
   settings required for group synchronization.
-- [ ] Give `SUPABASE_SERVICE_ROLE_KEY` only to the worker.
+- [ ] Give `SUPABASE_SECRET_KEY` only to the worker; never install the legacy
+  JWT-based `service_role` key in a runtime environment.
 - [ ] Use `http://waha:3000` on the private Docker network for WAHA access.
 - [ ] If corporate TLS interception applies, provide the CA only as the optional
   BuildKit secret; never copy it into source or runtime images.

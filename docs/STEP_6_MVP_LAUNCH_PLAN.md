@@ -320,9 +320,10 @@ availability, or tenant isolation requires it.
 - Add Docker Compose services for Caddy, web, worker, and WAHA with private
   service discovery, health checks, persistent WAHA state, bounded logs, and
   `restart: unless-stopped` or an equivalent supervisor policy.
-- Give the worker `SUPABASE_SERVICE_ROLE_KEY`; do not give it to the web or proxy
-  containers. Give WAHA credentials only to server-side web and worker
-  processes that require them.
+- Give the worker a dedicated `sb_secret_...` value through
+  `SUPABASE_SECRET_KEY`; do not install the legacy JWT-based `service_role` key
+  or give either elevated key to web/proxy containers. Give WAHA credentials
+  only to server-side web and worker processes that require them.
 - Expose only SSH and HTTP/HTTPS at the host firewall. Keep WAHA API/dashboard
   ports private and use an SSH tunnel or private VPN for maintenance.
 - Add a minimal web health endpoint that proves process readiness without
@@ -342,8 +343,8 @@ availability, or tenant isolation requires it.
 - Keep separate root-owned, mode-600 runtime environment files for web and
   worker (or an equivalent secret manager). The web environment may receive
   the public Supabase URL/anon key and server-only WAHA settings needed for
-  group sync; only the worker environment receives
-  `SUPABASE_SERVICE_ROLE_KEY`. Caddy receives neither.
+  group sync; only the worker environment receives `SUPABASE_SECRET_KEY`.
+  Caddy receives neither.
 - Mark the channel synchronization module server-only and verify production
   client assets contain neither the WAHA key nor service-role key.
 

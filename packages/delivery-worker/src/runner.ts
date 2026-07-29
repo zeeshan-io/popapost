@@ -8,7 +8,7 @@ import { dispatchDeliveries, type DeliveryWorkerSummary } from "./index";
 
 export interface DeliveryWorkerEnvironment {
   supabaseUrl: string;
-  serviceRoleKey: string;
+  supabaseSecretKey: string;
   wahaBaseUrl: string;
   wahaApiKey: string;
   workerId: string;
@@ -20,9 +20,9 @@ export function readDeliveryWorkerEnvironment(
   environment: NodeJS.ProcessEnv
 ): DeliveryWorkerEnvironment {
   const supabaseUrl = requireValue(environment.SUPABASE_URL, "SUPABASE_URL");
-  const serviceRoleKey = requireValue(
-    environment.SUPABASE_SERVICE_ROLE_KEY,
-    "SUPABASE_SERVICE_ROLE_KEY"
+  const supabaseSecretKey = requireValue(
+    environment.SUPABASE_SECRET_KEY,
+    "SUPABASE_SECRET_KEY"
   );
   const wahaBaseUrl = requireValue(environment.WAHA_BASE_URL, "WAHA_BASE_URL");
   const wahaApiKey = requireValue(environment.WAHA_API_KEY, "WAHA_API_KEY");
@@ -40,7 +40,7 @@ export function readDeliveryWorkerEnvironment(
 
   return {
     supabaseUrl,
-    serviceRoleKey,
+    supabaseSecretKey,
     wahaBaseUrl,
     wahaApiKey,
     workerId,
@@ -54,7 +54,7 @@ export async function runDeliveryWorkerOnce(
 ): Promise<DeliveryWorkerSummary> {
   const supabase = createClient(
     environment.supabaseUrl,
-    environment.serviceRoleKey,
+    environment.supabaseSecretKey,
     {
       auth: { autoRefreshToken: false, persistSession: false },
     }

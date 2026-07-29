@@ -13,7 +13,7 @@ their organization timezone, and track its delivery state.
 - `packages/ui` - shared shadcn-style presentation primitives
 - `supabase` - ordered Postgres migrations, RLS, Auth, and private Storage
 
-Browser code never receives WAHA credentials, Supabase service-role credentials,
+Browser code never receives WAHA credentials, elevated Supabase credentials,
 provider destination identifiers, or private media paths. Delivery transitions
 are database-fenced and accepted provider submissions are never blindly retried.
 

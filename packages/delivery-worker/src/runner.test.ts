@@ -9,13 +9,13 @@ describe("delivery worker environment", () => {
     expect(
       readDeliveryWorkerEnvironment({
         SUPABASE_URL: "https://project.test",
-        SUPABASE_SERVICE_ROLE_KEY: "service-key",
+        SUPABASE_SECRET_KEY: "secret-key",
         WAHA_BASE_URL: "http://127.0.0.1:8888",
         WAHA_API_KEY: "waha-key",
       })
     ).toEqual({
       supabaseUrl: "https://project.test",
-      serviceRoleKey: "service-key",
+      supabaseSecretKey: "secret-key",
       wahaBaseUrl: "http://127.0.0.1:8888",
       wahaApiKey: "waha-key",
       workerId: "local-worker",
@@ -31,7 +31,7 @@ describe("delivery worker environment", () => {
     expect(() =>
       readDeliveryWorkerEnvironment({
         SUPABASE_URL: "https://project.test",
-        SUPABASE_SERVICE_ROLE_KEY: "service-key",
+        SUPABASE_SECRET_KEY: "secret-key",
         WAHA_BASE_URL: "http://127.0.0.1:8888",
         WAHA_API_KEY: "waha-key",
         DELIVERY_BATCH_SIZE: "26",

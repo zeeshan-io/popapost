@@ -207,7 +207,8 @@ Permanent disconnect:
 
 ### 7A - Baseline And Private Staging
 
-- Rotate the surfaced service-role credential and keep it worker-only.
+- Create a dedicated Supabase `sb_secret_...` worker key, disable the surfaced
+  legacy `service_role` key, and keep elevated credentials worker-only.
 - Commit, tag, and push the reviewed Step 6/post-pilot baseline.
 - Deploy isolated staging with separate Supabase data, secrets, volumes, and
   dispatch disabled.

@@ -7,7 +7,7 @@ expose its environment variables to Next.js client code.
 ## Required environment
 
 - `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_SECRET_KEY`
 - `WAHA_BASE_URL`
 - `WAHA_API_KEY`
 
@@ -20,6 +20,8 @@ Optional values:
   `300` in continuous mode.
 
 Set environment variables in the same PowerShell session that launches Node.
+Create a dedicated `sb_secret_...` key for the worker. Never use the legacy
+JWT-based `service_role` key or place either elevated key in the web environment.
 Run one bounded invocation with:
 
 ```powershell

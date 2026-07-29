@@ -24,8 +24,9 @@ Replace placeholders there; never add the real files to Git. Required files:
 
 - `deploy/env/proxy.env`: `APP_DOMAIN` only.
 - `deploy/env/web.env`: public Supabase URL/anon key plus server-only WAHA URL,
-  API key, and session name. It must not contain `SUPABASE_SERVICE_ROLE_KEY`.
-- `deploy/env/worker.env`: Supabase URL/service-role key, WAHA settings, and
+  API key, and session name. It must not contain `SUPABASE_SECRET_KEY` or the
+  legacy `SUPABASE_SERVICE_ROLE_KEY`.
+- `deploy/env/worker.env`: Supabase URL/dedicated secret key, WAHA settings, and
   bounded worker settings.
 - `deploy/env/waha.env`: WAHA API key and disabled dashboard/Swagger settings.
 
@@ -38,8 +39,10 @@ sudo grep -hE '^[A-Z][A-Z0-9_]*=' deploy/env/web.env | cut -d= -f1 | sort
 sudo grep -hE '^[A-Z][A-Z0-9_]*=' deploy/env/worker.env | cut -d= -f1 | sort
 ```
 
-The service-role key must appear only in the worker list. `WAHA_BASE_URL` must
-use `http://waha:3000`, never a public hostname.
+`SUPABASE_SECRET_KEY` must appear only in the worker list. Create a dedicated
+`sb_secret_...` key for this worker; do not install the legacy JWT-based
+`service_role` key. `WAHA_BASE_URL` must use `http://waha:3000`, never a public
+hostname.
 
 ## Build And Deploy
 
