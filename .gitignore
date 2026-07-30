@@ -29,6 +29,7 @@ coverage/
 supabase/.temp/
 
 # Local deployment state
+deploy/env/*.env
 waha-state/
 Caddyfile.local
 

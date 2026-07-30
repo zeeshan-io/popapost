@@ -486,12 +486,38 @@
 	elevated Supabase keys in web/proxy environments.
 - Focused runner tests, delivery-worker type-check, editor diagnostics, runtime
 	key-name scans, and worker-process checks pass. The worker remains stopped.
-- Owner-controlled gate still pending: create a dedicated worker secret in
-	Supabase Settings > API Keys, install it only in a worker environment, verify
-	one safe bounded worker invocation, then disable the surfaced legacy
-	`service_role` key. No secret may be sent through chat or browser code.
+- Created a dedicated worker secret and installed it only in the ignored
+	`deploy/env/worker.env`. A read-only `delivery_runtime` count through Node and
+	`@supabase/supabase-js` returned HTTP 200; no dispatch code ran and the worker
+	remained stopped. Repository scans found no secret in tracked content or Git
+	history.
+- The owner deleted both superseded worker secrets and disabled the surfaced
+	legacy JWT-based `service_role` key. A second read-only Node check returned
+	HTTP 200 using the retained dedicated worker key, proving revocation did not
+	break worker authorization; no dispatch code ran and the worker stayed stopped.
+- Credential handling rule: no secret may be sent through chat, tracked
+	examples, browser code, or browser-like HTTP tools.
 
 ## Incidents and Lessons
+
+### July 29 — Worker-secret verification and placement
+
+- A hidden PowerShell verification used `Invoke-WebRequest`, whose browser-like
+	user agent caused Supabase to reject the protected secret as browser usage.
+	The value was not printed or persisted and the worker never started, but the
+	provider-directed response was treated conservatively and the key was rotated.
+- A subsequent replacement was mistakenly entered in the tracked
+	`deploy/env/worker.env.example` instead of the real worker environment. It was
+	removed immediately, never committed, and repository plus history scans found
+	zero secret matches. Because it appeared in tracked working content and the
+	assistant context, that replacement was also revoked.
+- Real deployment environment files under `deploy/env/*.env` are now explicitly
+	ignored. The retained dedicated worker secret lives only in
+	`deploy/env/worker.env`, and the tracked example contains placeholders only.
+- Secret authorization checks must use a protected Node runtime and
+	`@supabase/supabase-js`, never browser code or browser-classified HTTP tools.
+	Both pre- and post-revocation read-only checks returned HTTP 200 without
+	loading delivery dispatch code or starting the worker.
 
 ### July 27 — Stale participant values and unstyled reload
 
@@ -504,11 +530,10 @@
 
 ## Next Steps
 
-1. In Supabase, create a dedicated worker `sb_secret_...` key, install it only at the worker boundary, verify one safe bounded invocation, then disable the surfaced legacy `service_role` key.
-2. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
-3. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
-4. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
-5. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
+1. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
+2. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
+3. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
+4. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
 
 ## Key Decisions — Do Not Re-ask
 

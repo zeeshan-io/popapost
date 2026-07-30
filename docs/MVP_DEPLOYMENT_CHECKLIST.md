@@ -6,8 +6,11 @@ provider identifiers, captions, or signed URLs.
 
 ## Phase 0 - Security And Source Control
 
-- [ ] Create a dedicated `sb_secret_...` key for the worker, install it as
-  `SUPABASE_SECRET_KEY`, then disable the surfaced legacy `service_role` key.
+- [x] Create a dedicated `sb_secret_...` key for the worker, install it as
+  `SUPABASE_SECRET_KEY` in the ignored worker environment, and verify a
+  read-only server-side request without starting the worker.
+- [x] Delete superseded worker secrets and disable the surfaced legacy
+  JWT-based `service_role` key.
 - [x] Remove all elevated Supabase keys from `apps/web/.env.local`.
 - [x] Create or restore access to the private GitHub repository.
 - [x] Review `git diff`, run the full quality gates, commit the Step 6/calendar
