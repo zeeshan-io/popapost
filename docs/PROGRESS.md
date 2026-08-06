@@ -2,9 +2,9 @@
 
 > Single source of truth for implementation status. Update after each sub-step, review, migration, build, and runtime verification.
 
-**Last updated:** July 29, 2026
-**Current phase:** Phase 1 — MVP skeleton
-**Current focus:** Freeze the post-pilot Step 6 baseline, then implement Step 7 self-service WhatsApp and connection safety
+**Last updated:** August 6, 2026
+**Current phase:** Step 7A complete; Step 7C preparation
+**Current focus:** Establish isolated local Supabase migration testing, then implement owner-only self-service WhatsApp connection safety without touching pilot data
 
 ## Phase 1 Plan
 
@@ -17,7 +17,7 @@
 | 4E | Edit scheduled posts before delivery starts | Complete | Passed | Passed |
 | 5 | WhatsApp delivery orchestration and scheduling worker | Complete locally | Core/adapter/worker/web checks passed | Fake end-to-end and controlled real timing proof passed |
 | 6 | Schedule view and MVP launch | In progress | Schedule and production images pass | Local runtime passed; domain/VPS production proof blocked externally |
-| 7 | Self-service WhatsApp, permissions, and outage safety | Planned and approved | Not started | Required before first production beta send |
+| 7 | Owner-only self-service WhatsApp and outage safety | Planned and approved | Not started | Required before first production beta send |
 
 ## Completed
 
@@ -464,14 +464,15 @@
 - Added the approved implementation plan at
 	`docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md`.
 - Shipping MVP now requires organization-owned self-service WhatsApp pairing,
-	explicit privacy-minimizing group approval, five coarse permission groups,
-	copyable team invitations, connection monitoring, pre-dispatch readiness,
-	outage/destination holds, race-safe cancellation/recovery, minimal Resend
-	alerts, and truthful permanent-disconnect retention behavior.
+	explicit privacy-minimizing group approval, owner-only authorization,
+	connection monitoring, pre-dispatch readiness, outage/destination holds,
+	race-safe cancellation/recovery, minimal owner alerts, and truthful
+	permanent-disconnect retention behavior.
 - The plan prioritizes speed: one PopaPost-managed private WAHA instance, one
-	opaque session per organization, one-at-a-time invitations, no organization
-	switching, no incoming WhatsApp storage, and no Forms/Payments work before the
-	hosted WhatsApp MVP passes staging.
+	opaque session per organization, exactly one supported owner/operator per
+	organization, no Team/invitation/capability system, no organization switching,
+	no incoming WhatsApp storage, and no Forms/Payments work before the hosted
+	WhatsApp MVP passes staging.
 
 #### 7A - Credential boundary and staging prerequisite
 
@@ -530,14 +531,25 @@
 
 ## Next Steps
 
-1. Provision an organization-owned domain and one VPS, then deploy isolated private staging with dispatch disabled and separate Supabase data/secrets/volumes.
-2. Implement `docs/STEP_7_SELF_SERVICE_WHATSAPP_PLAN.md` in vertical slices: Team/permissions, self-service connection, explicit group approval, then readiness/holds/cancellation/alerts.
-3. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
-4. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
+1. Complete Cloudflare account operations: enable auto-renewal and phishing-resistant MFA, store recovery codes, add a second recovery administrator, and record billing/renewal/recovery ownership.
+2. Start Docker Desktop, initialize tracked local Supabase configuration, and prove the complete ordered migration chain resets cleanly in an isolated local database. Never use the pilot project as the first target for new connection or authorization migrations.
+3. Implement Step 7C locally: owner-only connection/session records, policy acceptance, sanitized WAHA lifecycle APIs, opaque per-organization session routing, and focused authorization/privacy tests.
+4. Before HTTPS pairing, provision one cost-appropriate Docker-capable staging host, create the proxied `staging.popapost.com` DNS record, and deploy with dispatch disabled and separate Supabase data/secrets/volumes.
+5. Keep `app.popapost.com` without a DNS record until a production origin passes the staging gates.
+6. Implement Step 7D-7E: explicit group approval, then readiness/holds/cancellation/owner alerts.
+7. Complete fake-WAHA and dedicated staging-number proofs, including restart/reboot no-resend and privacy/deletion gates.
+8. Enable the first production beta send only after every Step 7 shipping gate and the updated deployment/operations runbooks pass.
 
 ## Key Decisions — Do Not Re-ask
 
 - Product name: PopaPost.
+- Domain provider: Cloudflare Registrar and Cloudflare DNS for `popapost.com`;
+	domain purchase and DNSSEC are complete. `staging.popapost.com` is allocated
+	to staging and `app.popapost.com` to production; DNS records wait for real
+	origins.
+- Collaboration scope: exactly one supported owner/operator per organization
+	for the MVP. Team management, invitations, backup admins, members, and the
+	five-capability model are deferred until pilot evidence requires delegation.
 - MVP: WhatsApp group scheduling only.
 - Framework: Next.js App Router.
 - Monorepo: Turborepo with pnpm.

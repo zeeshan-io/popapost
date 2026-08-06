@@ -6,11 +6,20 @@ network. Supabase remains managed.
 
 ## Prerequisites
 
-- An organization-owned domain and VPS with recovery access and MFA.
+- Use the organization-controlled Cloudflare account that owns `popapost.com`
+  and Cloudflare DNS. DNSSEC is enabled. Before deployment, enable auto-renewal
+  and phishing-resistant MFA, securely store recovery codes, add at least one
+  second recovery administrator, and record billing, renewal, and recovery
+  ownership.
+- A VPS with recovery access and MFA.
 - Linux, Docker Engine with Compose v2, Git, and an operator account with
   passwordless access to the deployment directory only where required.
-- DNS for `APP_DOMAIN` pointing to the VPS. Allow inbound SSH, TCP 80, TCP 443,
-  and UDP 443 only. Do not publish WAHA port 3000.
+- Cloudflare DNS for `APP_DOMAIN` pointing to the VPS. Allow inbound SSH, TCP
+  80, TCP 443, and UDP 443 only. Do not create a public WAHA hostname or publish
+  WAHA port 3000.
+- Use `staging.popapost.com` for private staging and reserve
+  `app.popapost.com` for production. Do not create either DNS record until its
+  real origin exists; control of `popapost.com` already reserves both names.
 - A reviewed immutable source revision or image tag. Do not deploy `latest` as
   the rollback reference.
 - Supabase migration history synchronized and production Auth Site URL,

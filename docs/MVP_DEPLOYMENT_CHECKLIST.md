@@ -23,12 +23,16 @@ known exposed credential remains valid.
 
 ## Phase 1 - Ownership, Domain, And VPS
 
-- [ ] Choose an organization-owned domain and registrar account with MFA,
-  renewal, billing, and recovery ownership documented.
+- [x] Register `popapost.com` in the organization-controlled Cloudflare account
+  and enable DNSSEC.
+- [ ] Enable auto-renewal and phishing-resistant MFA, store recovery codes, add
+  a second recovery administrator, and document billing, renewal, and recovery
+  ownership.
 - [ ] Provision one Linux VPS with backups, monitoring, and named recovery
   owners. Start with the single-VPS topology from `docs/DEPLOYMENT.md`.
-- [ ] Point the application hostname to the VPS. Cloudflare DNS may proxy Caddy,
-  but WAHA must never receive a public DNS record or published port.
+- [ ] After each real origin exists, create proxied Cloudflare DNS records for
+  `staging.popapost.com` and `app.popapost.com`. Do not create placeholder or
+  public WAHA records.
 - [ ] Permit inbound SSH, TCP 80, TCP 443, and UDP 443 only.
 
 **Hosting decision:** Do not use Vercel for the initial MVP. Vercel can host the
@@ -36,6 +40,15 @@ Next.js web tier, but the persistent delivery worker and WAHA session still need
 a VPS. Splitting the web tier now adds two deployment, secret, networking, and
 incident boundaries without removing the VPS requirement. Reconsider Vercel
 after beta only if independent web scaling or preview deployments justify it.
+
+**Domain-provider decision:** Use Cloudflare Registrar and Cloudflare DNS for
+`popapost.com`. Keep registration, billing, DNS, and recovery in one
+organization-controlled Cloudflare account for the MVP. Enable auto-renewal,
+DNSSEC, phishing-resistant MFA, recovery codes, and at least one second recovery
+administrator before treating domain operations as complete. The intended
+application names are `staging.popapost.com` and `app.popapost.com`; ownership
+of the parent domain already reserves both names, so DNS records wait for real
+origins.
 
 **Exit:** DNS resolves to a recoverable VPS and the public firewall exposes no
 WAHA or worker listener.
@@ -88,12 +101,17 @@ values.
 - [ ] Test Channels sync/selection, Create Post, edit-before-delivery, Posts
   filters/statuses, Calendar/Agenda switching, month/day URL persistence, and
   invalid/empty Schedule states.
+- [ ] Prove a non-owner session cannot pair or replace WhatsApp, Fetch or
+  approve groups, refresh connection health, recover or cancel held work, log
+  out the sender, or permanently disconnect, even when invoking server/RPC
+  boundaries directly.
 - [ ] Validate at 390px and 1440px: no overflow/overlap, 44px mobile targets,
   keyboard calendar arrows/Home/End, visible focus, and textual statuses.
 - [ ] Confirm browser assets contain no service-role or WAHA secrets.
 
-**Exit:** One authorized operator can complete every normal MVP workflow over
-HTTPS on mobile and desktop.
+**Exit:** One authorized owner can complete every normal MVP workflow over HTTPS
+on mobile and desktop, while non-owner requests are denied at authoritative
+boundaries.
 
 ## Phase 6 - Controlled Production Scheduling Proof
 

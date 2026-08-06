@@ -8,9 +8,10 @@
 ## Goal
 
 Allow an organization owner to connect an organization-owned WhatsApp Business
-number inside PopaPost, explicitly fetch and approve publishing groups, delegate
-bounded permissions, and schedule safely through connection outages. The first
-production beta send is blocked until this complete safety slice passes staging.
+number inside PopaPost, explicitly fetch and approve publishing groups, and
+schedule safely through connection outages. The owner is the only supported
+operator per organization for the MVP. The first production beta send is
+blocked until this complete safety slice passes staging.
 
 ## Fixed MVP Scope
 
@@ -18,10 +19,8 @@ production beta send is blocked until this complete safety slice passes staging.
   organization.
 - QR pairing as primary authentication and phone-number pairing code as an
   explicit fallback.
-- Multiple admins and members, one organization per user, and one-at-a-time
-  copyable invitation links.
-- Five permission groups: Content, Channels, WhatsApp connection, Team, and
-  Settings.
+- Exactly one supported owner/operator account per organization and one
+  organization per user.
 - Explicit Fetch groups followed by separate publishing-group approval.
 - Thirty-minute connection monitoring, mandatory pre-dispatch readiness checks,
   and authorized manual refresh.
@@ -32,6 +31,8 @@ production beta send is blocked until this complete safety slice passes staging.
 
 ## Explicitly Deferred
 
+- Team management, invitations, backup admins, members, configurable roles, and
+  the five-group capability model.
 - Multiple organizations per user and organization switching.
 - Ownership transfer, user groups, bulk invitations, and custom role creation.
 - Multiple WhatsApp numbers per organization.
@@ -86,49 +87,22 @@ Before initial pairing, the owner accepts the full policy version and confirms:
 9. Live session deletion is immediate while encrypted backups expire within
    seven days and cannot restore a tombstoned session.
 
-A delegated user with WhatsApp connection permission confirms a shorter
-operational warning on every pairing or replacement attempt.
+## Owner-Only Authorization Model
 
-## Permission Model
-
-Owner permissions are immutable and include all five groups.
-
-- **Admin preset:** all five permission groups.
-- **Member preset:** Content only.
-- Presets can be customized per non-owner membership.
-- A delegated Team admin can manage only non-owners whose complete permissions
-  are a subset of their own.
-- Delegated admins cannot edit themselves, modify the owner, grant Owner, grant
-  permissions they lack, or manage a more privileged user.
-- Capability removal applies immediately to reads, mutations, and future alerts.
-
-### Permission Groups
-
-- **Content:** create/schedule posts; view organization Posts and Schedule;
-  manage all posts for owners/admins. Members edit or cancel only their own work
-  before delivery exists.
-- **Channels:** approve or remove persisted publishing destinations.
-- **WhatsApp connection:** view health, perform initial pairing, Fetch groups,
-  manually refresh, and request recovery.
-- **Team:** create one-at-a-time invitation links and manage eligible non-owner
-  memberships and permission groups.
-- **Settings:** update non-destructive organization settings.
-
-Replacing the sender, logging out, permanently disconnecting, and changing
-owner-level settings remain owner-only.
-
-## Invitation Contract
-
-- Links expire after seven days and are single-use.
-- Persist only a token hash, organization, normalized invited email, role,
-  permission groups, creator, expiry, and terminal state.
-- Resend/revoke/accept atomically invalidates the prior token.
-- The raw link is shown only at creation for the inviter to copy and share
-  through a trusted channel.
-- The link does not authenticate. Acceptance requires a signed-in, confirmed
-  Supabase user whose normalized email exactly matches the invitation.
-- Reject users who already belong to another organization without revealing its
-  identity or changing either membership.
+- The organization owner is the only supported operator for the MVP.
+- Only the owner may pair or replace a sender, Fetch groups, approve or remove
+  destinations, refresh connection health, release or cancel outage-held work,
+  log out, or permanently disconnect.
+- Existing `owner`, `admin`, and `member` database values remain for migration
+  compatibility, but the MVP exposes no Team page, invitation flow, or supported
+  path that creates or promotes a non-owner membership.
+- New connection, group-approval, hold, and recovery reads and mutations must
+  enforce owner membership at the database and server boundaries. UI hiding is
+  not authorization.
+- Incident notifications go only to the owner.
+- Multi-user authorization will be introduced later through forward-only
+  migrations and centralized capability helpers rather than expanding direct
+  role checks throughout the application.
 
 ## Group Discovery Contract
 
@@ -158,22 +132,19 @@ destinations continue; submitted or ambiguous outcomes remain untouched.
 - Any post becoming due during disconnection enters explicit review and never
   auto-sends after recovery.
 
-Owner/admin recovery actions are database-fenced and idempotent:
+Owner recovery actions are database-fenced and idempotent:
 
 - **Send now** after a fresh readiness check;
 - **Reschedule** to a future organization-local time;
 - **Cancel** while preserving post, destinations, media, and audit history.
 
 Cancellation locks the same parent post as editing/materialization and rejects
-once any delivery exists. Members may cancel their own eligible posts; owners
-and admins with Content may cancel any eligible post.
+once any delivery exists. The owner may cancel any eligible post.
 
 ## Notifications
 
-Use Resend for outage, held-post, and recovery alerts. Recipients are resolved
-from current authorization: the owner plus every active user with WhatsApp
-connection permission. Permission revocation stops future alerts and cancels
-unsent queued notifications.
+Use Resend for outage, held-post, and recovery alerts. The organization owner is
+the sole MVP recipient.
 
 Email contains only:
 
@@ -210,16 +181,23 @@ Permanent disconnect:
 - Create a dedicated Supabase `sb_secret_...` worker key, disable the surfaced
   legacy `service_role` key, and keep elevated credentials worker-only.
 - Commit, tag, and push the reviewed Step 6/post-pilot baseline.
-- Deploy isolated staging with separate Supabase data, secrets, volumes, and
-  dispatch disabled.
+- Register the organization-owned domain and allocate separate staging and
+  production hostnames without creating dangling DNS records.
+- Before 7C, initialize local Supabase configuration and prove the complete
+  migration chain in an isolated local database. Never test new authorization
+  migrations against pilot data first.
+- To control early cost, hosted staging may wait until the local 7C schema and
+  adapter tests pass. Before HTTPS pairing begins, deploy isolated staging with
+  separate Supabase data, secrets, volumes, and dispatch disabled.
 
-### 7B - Team And Permission Foundation
+### 7B - Team And Permission Foundation (Deferred)
 
-- Add stable capability keys, presets, membership capability storage, helper
-  functions, and RLS/RPC authorization.
-- Add copyable invitation generation/acceptance and Team UI.
-- Prove delegation ceilings, token replay protection, email matching, and
-  one-organization membership.
+- No Team UI, invitation flow, backup-admin path, or capability catalog ships in
+  the owner-only MVP.
+- Preserve existing role values for compatibility, but add no new direct
+  `owner`/`admin` checks for future features. New MVP connection operations use
+  an owner-only authorization helper.
+- Revisit this slice when pilot evidence requires a second operator.
 
 ### 7C - Self-Service WhatsApp Connection
 
@@ -232,8 +210,8 @@ Permanent disconnect:
 ### 7D - Privacy-Minimizing Group Approval
 
 - Replace permanent full-inventory sync with short-lived candidate sessions.
-- Persist only explicitly approved groups and preserve current selected-group
-  privacy for ordinary members.
+- Persist only explicitly approved groups; purge unapproved identifiers and
+  display metadata when the short-lived discovery session ends or expires.
 
 ### 7E - Readiness, Holds, Cancellation, And Alerts
 
@@ -246,14 +224,15 @@ Permanent disconnect:
 - Run full tests and fake-WAHA lifecycle scenarios.
 - Pair a dedicated staging test number and explicitly approve consenting groups.
 - Prove disconnect-before-due hold, recovery without auto-send, destination-only
-  failure isolation, restart/reboot no-resend, invitation security, permission
-  revocation, deletion tombstones, and seven-day backup expiry procedure.
+  failure isolation, restart/reboot no-resend, owner-only authorization,
+  deletion tombstones, and seven-day backup expiry procedure.
 
 ## Shipping Gate
 
 No production beta send occurs until:
 
-- all five permission groups are enforced at database/server boundaries;
+- owner-only connection, group-approval, hold, recovery, and disconnect actions
+  are enforced at database/server boundaries;
 - self-service pairing and explicit group approval work over HTTPS;
 - no phone/account identity or unapproved group inventory is retained;
 - disconnected due work is held and never auto-released;
@@ -262,3 +241,20 @@ No production beta send occurs until:
 - one worker survives restart/reboot without resending submitted or ambiguous
   work;
 - operations and privacy notices match actual deletion/backup behavior.
+
+## Accepted Owner-Only Technical Debt
+
+- Existing `admin` and `member` role values and broad historical role helpers
+  remain in the schema and shipped code for compatibility. The MVP creates no
+  supported non-owner accounts and new connection features must not depend on
+  those broad helpers.
+- A later multi-user release requires forward-only capability storage, owner
+  backfill, centralized authorization helpers, delegation-safe RLS/RPCs,
+  invitation security, capability-derived alert recipients, and replacement of
+  distributed direct role checks.
+- Until that migration ships, every organization has a single-person operations
+  dependency: only its owner can receive incident alerts or recover held work.
+- Manual database insertion or promotion of an admin/member is unsupported and
+  must not be used as an operational workaround.
+- Exit trigger: reopen 7B before onboarding any organization that requires a
+  second operator, shared recovery responsibility, or delegated administration.
