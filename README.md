@@ -67,6 +67,3 @@ not a production scheduler.
 - `docs/OPERATIONS.md` - health, worker, WAHA, backup, and reboot recovery
 - `packages/delivery-worker/README.md` - worker configuration and outcome rules
 - `DESIGN.md` - UI tokens and component conventions
-
-Do not store secrets, phone numbers, provider identifiers, captions, signed
-URLs, private media, or WAHA session state in source control or documentation.
