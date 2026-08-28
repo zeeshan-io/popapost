@@ -2,7 +2,7 @@
 
 > Single source of truth for implementation status. Update after each sub-step, review, migration, build, and runtime verification.
 
-**Last updated:** August 6, 2026
+**Last updated:** August 28, 2026
 **Current phase:** Step 7A complete; Step 7C preparation
 **Current focus:** Establish isolated local Supabase migration testing, then implement owner-only self-service WhatsApp connection safety without touching pilot data
 
@@ -498,6 +498,25 @@
 	break worker authorization; no dispatch code ran and the worker stayed stopped.
 - Credential handling rule: no secret may be sent through chat, tracked
 	examples, browser code, or browser-like HTTP tools.
+
+#### August 28 - Durable project and agent handoff
+
+- Added `everything-about-this.md` as the human-readable product history,
+	problem statement, decision record, current scope, risk summary, and idea map.
+- Added `everything-technical-abut-this.md` as the verified implementation
+	reference for routes, packages, schema evolution, delivery semantics, WAHA,
+	deployment, validation, debt, and the next technical slice.
+- Added `start-here.md` as the required AI-agent entry point with evidence
+	precedence, task-specific reading paths, safety invariants, Windows/tooling
+	rules, validation gates, and the current Step 7C handoff.
+- Updated the root README and auto-loaded Copilot instructions to route future
+	work through these documents without treating historical research or approved
+	plans as implemented behavior.
+- Context-document validation passed: every local Markdown link resolves,
+	`git diff --check` passes, and targeted secret/terminology scans return zero.
+- Independent factual review was reconciled against current code and manifests.
+	The current test suite was rerun on August 28 with 79 passing tests; Compose
+	WAHA URL requirements and shadcn-style Radix terminology were made explicit.
 
 ## Incidents and Lessons
 

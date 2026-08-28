@@ -59,6 +59,9 @@ not a production scheduler.
 
 ## Documentation
 
+- `start-here.md` - required entry point for a new AI agent or engineer
+- `everything-about-this.md` - product origin, history, decisions, current scope, and ideas
+- `everything-technical-abut-this.md` - verified current architecture and implementation reference
 - `docs/PROGRESS.md` - current implementation and validation truth
 - `docs/STEP_6_MVP_LAUNCH_PLAN.md` - Schedule and production launch plan
 - `docs/DEPLOYMENT.md` - production configuration, deploy, smoke test, and rollback

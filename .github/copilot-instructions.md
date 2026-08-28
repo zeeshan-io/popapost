@@ -4,25 +4,27 @@
 
 ## Project Overview
 
-PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-profits. Operators create events/announcements once and schedule delivery to WhatsApp groups, Instagram, Facebook, websites, and mobile apps.
+PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-profits. The owner-only MVP schedules posts to explicitly approved existing WhatsApp groups. Instagram, Facebook, websites, mobile apps, Team management, invitations, and configurable roles are deferred.
 
-**Tech stack**: Next.js 15 (App Router) + React 19 + Tailwind CSS 4 + shadcn/ui + Supabase + Turborepo + WAHA (WhatsApp)
+**Tech stack**: Next.js 15 (App Router) + React 19 + Tailwind CSS 4 + shadcn-style Radix components + Supabase + Turborepo + WAHA (WhatsApp)
 
 **Monorepo structure**:
 - `apps/web/` — Operator dashboard (`@popapost/web`, port 3000)
 - `packages/core/` — Shared types, delivery state machine, publication model
 - `packages/adapter-whatsapp/` — WAHA HTTP calls, group discovery, send logic
-- `packages/ui/` — Shared UI components (shadcn/ui based)
+- `packages/delivery-worker/` — Persistent Supabase/WAHA delivery process
+- `packages/ui/` — Shared shadcn-style UI components built from Radix primitives
 - `supabase/migrations/` — All SQL migrations
-- `supabase/functions/` — Edge Functions (dispatch-delivery, etc.)
+- `supabase/functions/` — Reserved; no current delivery Edge Function implementation
 
 ## Before Starting Work
 
-1. **Read `docs/PROGRESS.md`** — single source of truth for what's done, in-progress, and next
-2. **Read `/memories/repo/local-development.md`** — known pitfalls, lessons, and WAHA setup
-3. **Scan `/memories/session/`** — may contain session-specific working state
-4. **Check recent migrations** in `supabase/migrations/` — understand current DB schema
-5. Use the `where-we-left-off` skill if resuming after a break
+1. **Read `start-here.md`** — required routing, evidence, safety, and next-step handoff
+2. **Read `docs/PROGRESS.md`** — single source of truth for what's done, in-progress, and next
+3. **Read `/memories/repo/local-development.md`** — known pitfalls, lessons, and WAHA setup
+4. **Scan `/memories/session/`** — may contain session-specific working state
+5. **Check recent migrations** in `supabase/migrations/` — understand current DB schema
+6. Use the `where-we-left-off` skill if resuming after a break
 
 ## Critical Rules
 
@@ -36,7 +38,7 @@ PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-prof
 - **org_id on every table** — multi-tenant RLS from day one
 - **Never expose service_role key** to browser/client code
 - **All Storage buckets are private** unless explicitly decided otherwise
-- **Validate at system boundaries** — Edge Functions verify auth before calling WAHA
+- **Validate at system boundaries** — server orchestration and RPCs verify owner/org authorization before WAHA or mutations
 
 ### PowerShell & File Paths (Windows)
 - **ALWAYS use `-UseBasicParsing`** with `Invoke-WebRequest`/`Invoke-RestMethod`
@@ -46,11 +48,12 @@ PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-prof
 ### Architecture
 - **Adapters are thin** — WAHA HTTP calls live in `packages/adapter-whatsapp`, not in pages or actions
 - **Domain logic in packages** — `packages/core` owns types, state machines, validation
-- **Edge Functions are workers** — they receive a delivery ID, fetch details, call the adapter, write result
-- **Never call WAHA from the browser** — always through server actions or Edge Functions
+- **The persistent delivery worker owns delivery** — it claims bounded work through fenced RPCs, reads private media, calls the adapter, and records outcomes
+- **Hosted Supabase cannot reach private WAHA** — do not move delivery into an Edge Function that targets loopback/private WAHA
+- **Never call WAHA from the browser** — use server orchestration or the delivery worker
 
 ### Design System
-- Use shadcn/ui components from `packages/ui`
+- Use the shared shadcn-style Radix components from `packages/ui`
 - Design tokens in Tailwind config — no hardcoded hex colors in JSX
 - Mobile-responsive by default
 
@@ -60,13 +63,15 @@ PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-prof
 |----------|--------|
 | Product name | PopaPost |
 | GitHub | `zeeshan-io/popapost` (private, AGPL public later) |
+| Domain | `popapost.com` through Cloudflare; DNSSEC enabled |
+| MVP collaboration | Exactly one supported owner/operator per organization |
 | Framework | Next.js App Router |
-| UI | shadcn/ui + Tailwind CSS |
+| UI | shadcn-style Radix components + Tailwind CSS |
 | Backend | Supabase (new dedicated project) |
 | Auth/tenancy | Supabase Auth + org_id multi-tenant + RLS |
 | Monorepo | Turborepo + pnpm |
-| WhatsApp | WAHA GOWS engine, Docker localhost:8888 |
-| Scheduling | Supabase pg_cron → Edge Function → WAHA |
+| WhatsApp | WAHA GOWS; `127.0.0.1:8888` in local dev, `waha:3000` in Compose |
+| Scheduling | Persistent Node worker → fenced Supabase RPCs/private media → WAHA |
 | Schema approach | Incremental, org_id from day one |
 | License | AGPL-3.0 (when public) |
 | MVP scope | WhatsApp group scheduling only |
@@ -75,7 +80,7 @@ PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-prof
 
 - Endpoint: `http://127.0.0.1:8888`
 - Engine: GOWS (browserless, no Chromium)
-- Session: `default` (must be started after container restart)
+- Session: `default` is current local compatibility only; Step 7 introduces opaque per-org refs
 - API key: `$env:WAHA_TEST_API_KEY` (extract from container if lost)
 - Group discovery: `GET /api/default/groups` — response uses `Name`/`JID`/`ParticipantCount`
 - Send image: `POST /api/sendImage` — body includes `session`, `chatId`, `file.data` (base64), `caption`
