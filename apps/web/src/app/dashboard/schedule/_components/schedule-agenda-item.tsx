@@ -60,7 +60,7 @@ export function ScheduleAgendaItem({
           </p>
         ) : null}
         <p className="mt-2 break-words text-xs text-muted-foreground">
-          {destinationSummary(item)}
+          {item.senderLabel?`${item.senderLabel} · `:""}{destinationSummary(item)}
         </p>
       </div>
 

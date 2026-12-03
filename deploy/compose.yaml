@@ -29,6 +29,9 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Supply the web env file when building}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Supply the web env file when building}
     restart: unless-stopped
     logging:
       options:
@@ -57,6 +60,9 @@ services:
       - private
 
   worker:
+    # Initial infrastructure startup must not dispatch overdue pilot posts.
+    # Enable explicitly after the connection and scheduled queue are reviewed.
+    profiles: [dispatch]
     image: ${POPAPOST_WORKER_IMAGE:-popapost-worker:latest}
     build:
       context: ..
@@ -76,7 +82,7 @@ services:
       - egress
 
   waha:
-    image: devlikeapro/waha:latest-2026.7.1
+    image: devlikeapro/waha:latest-2026.10.1
     restart: unless-stopped
     logging:
       options:
@@ -90,6 +96,7 @@ services:
       - waha_sessions:/app/.sessions
     networks:
       - private
+      - egress
 
 networks:
   public:

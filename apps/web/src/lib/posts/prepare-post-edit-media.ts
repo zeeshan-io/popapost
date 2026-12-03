@@ -1,4 +1,4 @@
-import { isUuid, validatePublication } from "@popapost/core";
+import { isUuid, organizationCapabilities, validatePublication } from "@popapost/core";
 import { getCurrentPostContext } from "./context";
 import type {
   PostEditFormInput,
@@ -11,7 +11,7 @@ export async function preparePostEditMedia(
   mediaKey: string,
   input: PostEditFormInput
 ): Promise<PreparePostEditMediaResult> {
-  const current = await getCurrentPostContext();
+  const current = await getCurrentPostContext({ requirePublishing: true });
   if (!current.success) return current;
 
   const { context, supabase } = current;
@@ -28,7 +28,7 @@ export async function preparePostEditMedia(
     return { success: false, error: "The post edit request is invalid." };
   }
 
-  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds))) {
+  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds, input.senderId))) {
     return {
       success: false,
       error: "One or more publishing groups are no longer available.",
@@ -42,10 +42,7 @@ export async function preparePostEditMedia(
     .eq("id", postId)
     .eq("org_id", context.orgId)
     .maybeSingle();
-  const canEdit =
-    post?.created_by === context.userId ||
-    context.role === "owner" ||
-    context.role === "admin";
+  const canEdit = organizationCapabilities(context.role).canPublish;
 
   if (
     postError ||

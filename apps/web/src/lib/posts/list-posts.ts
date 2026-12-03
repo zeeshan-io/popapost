@@ -1,5 +1,6 @@
 import {
   FINALIZED_POST_STATUSES,
+  organizationCapabilities,
   isFinalizedPostStatus,
   summarizeDeliveryAggregate,
   summarizePostSchedules,
@@ -32,6 +33,7 @@ export interface PostListItem extends PostScheduleSummary {
   status: FinalizedPostStatus;
   displayState: DeliveryAggregate | "canceled";
   canEdit: boolean;
+  senderLabel: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -59,6 +61,8 @@ interface PostRow {
   caption: string | null;
   status: string;
   created_by: string;
+  sender_id: string | null;
+  sender: {label:string;enabled:boolean} | null;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +71,7 @@ interface PostChannelRow {
   id: string;
   post_id: string;
   scheduled_at: string | null;
+  hold_reason: string | null;
 }
 
 interface DeliveryRow {
@@ -109,7 +114,7 @@ export async function listPosts(
 
   let postsQuery = supabase
     .from("posts")
-    .select("id, title, caption, status, created_by, created_at, updated_at", {
+    .select("id, title, caption, status, created_by, created_at, updated_at, sender_id, sender:whatsapp_senders(label,enabled)", {
       count: "exact",
     })
     .eq("org_id", context.orgId)
@@ -151,14 +156,14 @@ export async function listPosts(
     return { success: false, error: "Posts could not be loaded." };
   }
 
-  const rows = (postsData ?? []) as PostRow[];
+  const rows = (postsData ?? []) as unknown as PostRow[];
   const postIds = rows.map((post) => post.id);
   let destinationRows: PostChannelRow[] = [];
 
   if (postIds.length > 0) {
     const { data, error } = await supabase
       .from("post_channels")
-      .select("id, post_id, scheduled_at")
+      .select("id, post_id, scheduled_at, hold_reason")
       .eq("org_id", context.orgId)
       .in("post_id", postIds);
 
@@ -222,13 +227,12 @@ export async function listPosts(
         displayState:
           post.status === "canceled"
             ? "canceled"
-            : summarizeDeliveryAggregate(aggregateStatuses),
+            : post.status === "scheduled" && (!post.sender?.enabled || destinations.some(destination=>destination.hold_reason)) ? "attention_required" : summarizeDeliveryAggregate(aggregateStatuses),
+        senderLabel: post.sender?.label ?? null,
         canEdit:
           post.status === "scheduled" &&
           deliveryStatuses.length === 0 &&
-          (post.created_by === context.userId ||
-            context.role === "owner" ||
-            context.role === "admin"),
+          organizationCapabilities(context.role).canPublish,
         createdAt: post.created_at,
         updatedAt: post.updated_at,
         ...summarizePostSchedules(destinations),

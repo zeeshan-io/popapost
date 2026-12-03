@@ -13,7 +13,8 @@ expose its environment variables to Next.js client code.
 
 Optional values:
 
-- `WAHA_SESSION` defaults to `default`.
+Each post uses its immutable `whatsapp_senders` binding. There is no global
+`WAHA_SESSION` fallback. Unbound legacy schedules require explicit review.
 - `DELIVERY_WORKER_ID` defaults to `local-worker`.
 - `DELIVERY_BATCH_SIZE` defaults to `10` and accepts `1` through `25`.
 - `DELIVERY_POLL_INTERVAL_SECONDS` defaults to `15` and accepts `5` through
@@ -51,6 +52,10 @@ in deployment. Do not use hosted Supabase cron to call a loopback WAHA URL.
 Alert on `delivery_worker_failed`, non-zero `reconciledAmbiguous`, or non-zero
 `failed`. A sustained absence of `delivery_worker_completed` events indicates
 that the worker or its host is unavailable.
+
+The worker probes due senders and verifies membership/posting permission before
+dispatch. A due connection outage holds the post for owner review. Restoring a
+connection does not release held work.
 
 The worker must already be running before a post becomes due. If it starts
 later, the overdue post is sent on the first successful poll rather than at its

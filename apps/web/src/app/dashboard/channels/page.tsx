@@ -1,5 +1,7 @@
-import { createClient } from "@/lib/supabase/server";
-import { AddGroupDialog, type DiscoverableChannel } from "./add-group-dialog";
+import {getCurrentPostContext} from "@/lib/posts/context";
+import {redirect} from "next/navigation";
+import Link from "next/link";
+import { buttonVariants } from "@popapost/ui";
 import { RemoveGroupButton } from "./remove-group-button";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,7 @@ interface ChannelRow {
   is_active: boolean;
   is_selected: boolean;
   metadata: { participant_count?: number } | null;
+  sender: { label: string; enabled: boolean } | null;
 }
 
 function participantLabel(channel: ChannelRow) {
@@ -23,23 +26,14 @@ function participantLabel(channel: ChannelRow) {
 }
 
 export default async function ChannelsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: membership, error: membershipError } = user
-    ? await supabase
-        .from("memberships")
-        .select("org_id, role")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle()
-    : { data: null, error: null };
+  const current=await getCurrentPostContext();
+  if(!current.success)redirect("/access");
+  const {supabase,context}=current;
+  const membership={org_id:context.orgId,role:context.role},membershipError=null;
   const { data, error: channelsError } = membership
     ? await supabase
         .from("channels")
-        .select("id, name, is_active, is_selected, metadata")
+        .select("id, name, is_active, is_selected, metadata, sender:whatsapp_senders(label,enabled)")
         .eq("org_id", membership.org_id)
         .eq("platform", "whatsapp")
         .order("name", { ascending: true })
@@ -48,19 +42,9 @@ export default async function ChannelsPage() {
     membershipError ??
     channelsError ??
     (!membership ? new Error("Membership not found") : null);
-  const canManage = membership?.role === "owner" || membership?.role === "admin";
-  const discoveredChannels = (data ?? []) as ChannelRow[];
-  const selectedChannels = discoveredChannels.filter((channel) => channel.is_selected);
-  const availableGroups: DiscoverableChannel[] = canManage
-    ? discoveredChannels
-        .filter((channel) => channel.is_active && !channel.is_selected)
-        .map((channel) => ({
-          id: channel.id,
-          name: channel.name,
-          participantCount: channel.metadata?.participant_count ?? null,
-        }))
-    : [];
-
+  const canManage = membership?.role === "owner";
+  const discoveredChannels = (data ?? []) as unknown as ChannelRow[];
+  const selectedChannels = discoveredChannels.filter((channel) => channel.is_selected && channel.sender?.enabled);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="border-b pb-6">
@@ -91,7 +75,7 @@ export default async function ChannelsPage() {
                 {selectedChannels.length} {selectedChannels.length === 1 ? "group" : "groups"} enabled for publishing
               </p>
             </div>
-            {canManage ? <AddGroupDialog groups={availableGroups} /> : null}
+            {canManage ? <Link href="/dashboard/connections" className={buttonVariants({variant:"secondary",size:"mobile"})}>Manage numbers and groups</Link> : null}
           </div>
           {selectedChannels.length === 0 ? (
             <div className="flex min-h-64 items-center justify-center p-6">
@@ -105,8 +89,8 @@ export default async function ChannelsPage() {
                 <h3 className="mt-2 text-base font-semibold">Add your first WhatsApp group</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {canManage
-                    ? "Use Add group above to choose from your connected account. Nothing is sent while choosing groups."
-                    : "An organization owner or admin can add a WhatsApp publishing group."}
+                    ? "Connect a number, then fetch and approve its groups from WhatsApp numbers."
+                    : "The organization owner can add a WhatsApp publishing group."}
                 </p>
               </div>
             </div>
@@ -122,7 +106,7 @@ export default async function ChannelsPage() {
                       {channel.name}
                     </h3>
                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                      WhatsApp group
+                      {channel.sender?.label ?? "WhatsApp group"}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs">

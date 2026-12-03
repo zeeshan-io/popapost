@@ -1,0 +1,30 @@
+name: popapost-marketing
+services:
+  marketing:
+    image: ${MARKETING_IMAGE:?Supply the pinned official nginx digest}
+    container_name: popapost-marketing
+    user: "101:101"
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    cpus: 0.25
+    pids_limit: 64
+    ports: ["127.0.0.1:3047:8080"]
+    volumes:
+      - ${MARKETING_ROOT:?Supply the static release directory}:/srv:ro
+      - ${MARKETING_CONFIG:?Supply the generated nginx config}:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options: {max-size: "2m", max-file: "2"}

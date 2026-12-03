@@ -1,8 +1,21 @@
 # PopaPost Operations Runbook
 
+Local Team checkpoint: owners can revoke unused invitations or remove
+administrators from `/dashboard/team`. Removal preserves existing schedules and
+audit history; it does not cancel scheduled content. Lost invitation links must
+be revoked and recreated. Do not promote memberships manually. This feature is
+locally verified; the team migration has not been applied to the hosted pilot.
+Use [local development](LOCAL_DEVELOPMENT.md) for the isolated test stack.
+
 These procedures preserve the core delivery rule: provider acceptance is
 `submitted`, not confirmed delivery, and submitted or ambiguous post-dispatch
 work is never automatically resent.
+
+The `dispatch` Compose profile keeps the sender out of initial infrastructure
+startup. It does not disable an already running worker. Review overdue work and
+connection readiness before explicitly starting the worker; once enabled, its
+restart policy remains automatic. WAHA requires both its private service network
+and outbound egress network, with no host-published API port.
 
 ## Routine Checks
 
@@ -56,7 +69,7 @@ identifiers.
 expired claims before claiming due work.
 
 ```sh
-docker compose -f deploy/compose.yaml up -d --no-deps --force-recreate worker
+docker compose -f deploy/compose.yaml --profile dispatch up -d --no-deps --force-recreate worker
 docker compose -f deploy/compose.yaml ps worker
 ```
 
@@ -87,7 +100,7 @@ session cannot be recovered and the WhatsApp-session owner approves it.
 docker compose -f deploy/compose.yaml stop worker
 docker compose -f deploy/compose.yaml up -d --no-deps --force-recreate waha
 # Confirm the named session is WORKING through the authenticated private API.
-docker compose -f deploy/compose.yaml up -d worker
+docker compose -f deploy/compose.yaml --profile dispatch up -d worker
 ```
 
 **No-resend guard:** Inspect aggregate delivery state before starting the
@@ -144,7 +157,7 @@ the WhatsApp session and ownership boundary are confirmed.
 docker compose -f deploy/compose.yaml up -d waha web caddy
 curl --fail --silent --show-error "https://${APP_DOMAIN}/api/health"
 # Confirm the named WAHA session is WORKING.
-docker compose -f deploy/compose.yaml up -d worker
+docker compose -f deploy/compose.yaml --profile dispatch up -d worker
 docker compose -f deploy/compose.yaml ps
 ```
 
@@ -156,3 +169,46 @@ ambiguous work appears, or more than one worker is active.
 
 **Record:** Reboot interval, service readiness order, health/session checks,
 worker recovery timestamp, and aggregate before/after delivery counts.
+
+
+## Public laptop pilot (November 24)
+
+`masjidkhadijah.popapost.com` currently reaches loopback web port 3045 through
+the named Cloudflare Tunnel. It uses the hosted database and a new empty tenant;
+local test schedules and pairings are not copied. Dispatch is paused and no
+worker is running. Keep the laptop awake, its Internet connection active, the
+web process and connector running to keep the link available. A web app on the
+laptop is not a background service after reboot.
+
+Private runtime configuration lives in `deploy/env/masjid-web.env`; connector
+credentials are in `deploy/env/cloudflare-tunnel.token`. PID files and logs live
+under `deploy/run`. Before stopping any recorded PID, verify its current command
+and executable: operating systems can reuse PIDs. Never print raw provider logs,
+connector tokens or setup keys. The paired WAHA Docker volume must survive any
+web restart. Stopping web/tunnel does not erase hosted content or schedules.
+
+During migration, stop dispatch first and preserve accepted/uncertain outcomes.
+Start the new web origin with the same hosted project and hostname mapping,
+then redirect the tunnel/origin only after private health checks. WhatsApp
+session state needs deliberate transfer or fresh approved pairing; never start
+the same linked session on laptop and server simultaneously. Resume exactly one
+worker only after destination/queue review and a bounded authorized test.
+
+Auth uses the configured trusted `POPAPOST_PUBLIC_ORIGIN` for absolute redirects
+behind the tunnel. Supabase Auth Site URL and exact callback variants must match.
+Custom SMTP is required for real-user invitations; the default restricted mailer
+is insufficient. Initial verified sign-in and later Team invitations remain a
+launch gate. Never mark emails verified directly to bypass delivery.
+
+
+## Manual account activation supersedes the SMTP prerequisite
+
+The owner chose private activation links. Follow [manual account access](MANUAL_ACCOUNT_ACCESS.md)
+for the Developer bootstrap, client Owner invitation, token replacement/revocation
+and recorded support sessions. Do not reopen public signup or require Resend.
+Manual delivery is trusted invitation delivery, not an independent mailbox check.
+Existing users must use their existing password when joining another workspace.
+The earlier SMTP notes apply only if email-based invitations/recovery are enabled
+in the future. Current password help directs users to the workspace owner for an
+identity-checked recovery process; do not mint recovery access merely from an
+email address typed into a public form.

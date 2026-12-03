@@ -41,6 +41,7 @@ describe("Supabase delivery store", () => {
             provider_destination: "destination-id",
             post_caption: "Scheduled update",
             post_image_path: "org/post/image.jpg",
+            post_message_kind: "image",
             attempt_count: 1,
           },
         ],
@@ -70,6 +71,7 @@ describe("Supabase delivery store", () => {
         providerDestination: "destination-id",
         caption: "Scheduled update",
         imagePath: "org/post/image.jpg",
+        messageKind:"image",
         attemptCount: 1,
       },
     ]);
@@ -159,4 +161,14 @@ describe("WAHA sender", () => {
       file: { data: "/9j/2Q==", mimetype: "image/jpeg" },
     });
   });
+});
+describe("PNG adapter contract",()=>{
+ it("preserves PNG MIME and filename rather than labeling the bytes JPEG",async()=>{
+  const fetchImplementation=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({id:"synthetic-png"}),{status:200}));
+  const sender=createWahaSender({baseUrl:"http://waha.test",apiKey:"test-key",fetchImplementation});
+  const bytes=Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6WQAAAAASUVORK5CYII=","base64"));
+  await sender.sendImage({sessionRef:"synthetic-session",destination:"synthetic-group",caption:"PNG preview",imageBytes:bytes});
+  const body=JSON.parse(String(fetchImplementation.mock.calls[0][1]?.body));
+  expect(body.file).toMatchObject({mimetype:"image/png",filename:"image.png",data:Buffer.from(bytes).toString("base64")});
+ });
 });

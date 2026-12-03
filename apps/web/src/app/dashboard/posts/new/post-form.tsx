@@ -5,6 +5,7 @@ import {
   POST_IMAGE_MAX_BYTES,
   POST_TITLE_MAX_LENGTH,
   type PublicationErrors,
+  type WhatsAppSenderOption,
   validatePublication,
 } from "@popapost/core";
 import {
@@ -21,30 +22,33 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { PostFormInput } from "@/lib/posts/types";
+import type { PostFormInput, PublishingChannelOption } from "@/lib/posts/types";
+import { WhatsAppSenderPicker } from "@/components/whatsapp-sender-picker";
 import { finalizePostAction, preparePostUploadAction } from "./actions";
 
-export interface PublishingChannelOption {
-  id: string;
-  name: string;
-  participantCount: number | null;
-}
+export type { PublishingChannelOption } from "@/lib/posts/types";
 
 type SubmissionStage = "idle" | "preparing" | "uploading" | "finalizing" | "success";
 
 export function CreatePostForm({
-  submissionKey,
+  submissionKey: initialSubmissionKey,
   timezone,
   channels,
+  senders,
 }: {
   submissionKey: string;
   timezone: string;
   channels: PublishingChannelOption[];
+  senders: WhatsAppSenderOption[];
 }) {
   const router = useRouter();
+  // Action revalidation can rerender the server page. Keep this draft's identity
+  // stable until the operator explicitly starts another post.
+  const [submissionKey, setSubmissionKey] = useState(initialSubmissionKey);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState("");
+  const [senderId, setSenderId] = useState("");
   const [caption, setCaption] = useState("");
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -112,6 +116,7 @@ export function CreatePostForm({
   function buildInput(): PostFormInput {
     return {
       submissionKey,
+      senderId,
       title,
       caption,
       channelIds: selectedIds,
@@ -127,6 +132,7 @@ export function CreatePostForm({
     setFormError(undefined);
     const input = buildInput();
     const selectedFile = file;
+    if (!senderId) { setFieldErrors({ sender: "Choose the WhatsApp number for this post." }); setFormError("Choose a sender before scheduling."); return; }
 
     const clientValidation = validatePublication({ ...input, timezone });
     if (!clientValidation.success) {
@@ -202,7 +208,12 @@ export function CreatePostForm({
           <Link href="/dashboard?created=1" className={buttonVariants({ className: "min-h-11 sm:min-h-9" })}>
             Back to posts
           </Link>
-          <Button type="button" variant="secondary" size="mobile" onClick={() => router.refresh()}>
+          <Button type="button" variant="secondary" size="mobile" onClick={() => {
+            setSubmissionKey(crypto.randomUUID());
+            setTitle(""); setCaption(""); setScheduledLocal(""); setSelectedIds([]); setSenderId("");
+            setFile(undefined); setPreviewUrl(undefined); setFieldErrors({}); setFormError(undefined);
+            setStage("idle"); router.refresh();
+          }}>
             Create another
           </Button>
         </div>
@@ -312,11 +323,13 @@ export function CreatePostForm({
         </div>
       </section>
 
+      <WhatsAppSenderPicker value={senderId} options={senders} disabled={pending} error={fieldErrors.sender}
+        onChange={value=>{setSenderId(value);setSelectedIds([]);clearFieldError("sender");clearFieldError("channels");}}/>
       <fieldset className="rounded-md border bg-card p-4" aria-describedby="channels-help">
         <legend className="px-1 text-base font-semibold">Publishing groups</legend>
         <p id="channels-help" className="mt-1 text-sm text-muted-foreground">Choose one or more approved WhatsApp groups.</p>
         <div className="mt-4 divide-y rounded-md border">
-          {channels.map((channel) => {
+          {channels.filter(channel=>channel.senderId===senderId).map((channel) => {
             const checked = selectedIds.includes(channel.id);
             return (
               <label key={channel.id} className="flex min-h-14 cursor-pointer items-center gap-3 p-3 hover:bg-muted">

@@ -1,5 +1,8 @@
 import {
   getScheduleDateForInstant,
+  getScheduleWeekRange,
+  type ScheduleWeekRange,
+  organizationCapabilities,
   getScheduleMonthForInstant,
   getScheduleMonthRange,
   isFinalizedPostStatus,
@@ -11,12 +14,14 @@ import {
 } from "@popapost/core";
 import { getCurrentPostContext } from "@/lib/posts/context";
 
-export const SCHEDULE_DESTINATION_LIMIT = 200;
+export const SCHEDULE_DESTINATION_LIMIT = 1000;
 
 type SearchParam = string | string[] | undefined;
 
 export interface ScheduleQueryInput {
   month?: SearchParam;
+  view?: SearchParam;
+  day?: SearchParam;
 }
 
 export interface ScheduleDestination {
@@ -34,11 +39,13 @@ export interface ScheduleAgendaItem {
   destinationCountComplete: boolean;
   displayState: DeliveryAggregate | "canceled";
   canEdit: boolean;
+  senderLabel?: string | null;
 }
 
 export interface ScheduleAgenda {
   items: ScheduleAgendaItem[];
   monthRange: ScheduleMonthRange;
+  weekRange: ScheduleWeekRange | null;
   timezone: string;
   todayDate: string | null;
   totalDestinationCount: number;
@@ -56,6 +63,7 @@ interface PostChannelRow {
   post_id: string;
   channel_id: string;
   scheduled_at: string;
+  hold_reason: string | null;
 }
 
 interface PostRow {
@@ -64,6 +72,7 @@ interface PostRow {
   caption: string | null;
   status: string;
   created_by: string;
+  sender: {enabled:boolean;label:string}|null;
 }
 
 interface ChannelRow {
@@ -97,7 +106,7 @@ export async function listSchedule(
   if (!current.success) return current;
 
   const { context, supabase } = current;
-  const requestedMonth = singleValue(input.month);
+  const requestedMonth = singleValue(input.month) ?? singleValue(input.day)?.slice(0,7);
   const currentMonth = getScheduleMonthForInstant(now, context.timezone);
   const todayDate = getScheduleDateForInstant(now, context.timezone);
   const requestedRange = requestedMonth
@@ -112,16 +121,19 @@ export async function listSchedule(
     return { success: false, error: "The schedule month could not be resolved." };
   }
 
+  const weekRange=singleValue(input.view)==="week"?getScheduleWeekRange(singleValue(input.day)??(todayDate?.startsWith(monthRange.month)?todayDate:`${monthRange.month}-01`),context.timezone):null;
+  const queryRange=weekRange??monthRange;
+
   const {
     data: destinationData,
     error: destinationError,
     count,
   } = await supabase
     .from("post_channels")
-    .select("id, post_id, channel_id, scheduled_at", { count: "exact" })
+    .select("id, post_id, channel_id, scheduled_at, hold_reason", { count: "exact" })
     .eq("org_id", context.orgId)
-    .gte("scheduled_at", monthRange.startInclusive)
-    .lt("scheduled_at", monthRange.endExclusive)
+    .gte("scheduled_at", queryRange.startInclusive)
+    .lt("scheduled_at", queryRange.endExclusive)
     .order("scheduled_at", { ascending: true })
     .order("id", { ascending: true })
     .range(0, SCHEDULE_DESTINATION_LIMIT - 1);
@@ -143,6 +155,7 @@ export async function listSchedule(
       value: {
         items: [],
         monthRange,
+        weekRange,
         timezone: context.timezone,
         todayDate,
         totalDestinationCount,
@@ -158,22 +171,9 @@ export async function listSchedule(
   const destinationIds = destinationRows.map((row) => row.id);
 
   const [postsResult, channelsResult, deliveriesResult] = await Promise.all([
-    supabase
-      .from("posts")
-      .select("id, title, caption, status, created_by")
-      .eq("org_id", context.orgId)
-      .in("id", postIds),
-    supabase
-      .from("channels")
-      .select("id, name")
-      .eq("org_id", context.orgId)
-      .eq("is_selected", true)
-      .in("id", channelIds),
-    supabase
-      .from("deliveries")
-      .select("post_channel_id, status")
-      .eq("org_id", context.orgId)
-      .in("post_channel_id", destinationIds),
+    chunks(postIds,ids=>supabase.from("posts").select("id,title,caption,status,created_by,sender:whatsapp_senders!posts_sender_org_fk(enabled,label)").eq("org_id",context.orgId).in("id",ids)),
+    chunks(channelIds,ids=>supabase.from("channels").select("id,name").eq("org_id",context.orgId).eq("is_selected",true).in("id",ids)),
+    chunks(destinationIds,ids=>supabase.from("deliveries").select("post_channel_id,status").eq("org_id",context.orgId).in("post_channel_id",ids)),
   ]);
 
   if (postsResult.error) {
@@ -194,7 +194,7 @@ export async function listSchedule(
   }
 
   const postsById = new Map(
-    ((postsResult.data ?? []) as PostRow[]).map((post) => [post.id, post])
+    ((postsResult.data ?? []) as unknown as PostRow[]).map((post) => [post.id, post])
   );
   const channelsById = new Map(
     ((channelsResult.data ?? []) as ChannelRow[]).map((channel) => [
@@ -242,6 +242,7 @@ export async function listSchedule(
           key,
           postId: post.id,
           title: post.title,
+          senderLabel:post.sender?.label??null,
           caption: post.caption,
           scheduledAt: firstRow.scheduled_at,
           destinations: rows.map((row) => ({
@@ -252,15 +253,14 @@ export async function listSchedule(
           displayState:
             post.status === "canceled"
               ? "canceled"
+              : post.status === "scheduled" && (!post.sender?.enabled || rows.some(row=>row.hold_reason)) ? "attention_required"
               : !destinationCountComplete && aggregate === "sent"
                 ? "sending"
                 : aggregate,
           canEdit:
             post.status === "scheduled" &&
             !hasDelivery &&
-            (post.created_by === context.userId ||
-              context.role === "owner" ||
-              context.role === "admin"),
+            organizationCapabilities(context.role).canPublish,
         },
       ];
     }
@@ -271,6 +271,7 @@ export async function listSchedule(
     value: {
       items,
       monthRange,
+      weekRange,
       timezone: context.timezone,
       todayDate,
       totalDestinationCount,
@@ -279,4 +280,9 @@ export async function listSchedule(
       normalizedInvalidMonth: requestedMonth !== undefined && !requestedRange,
     },
   };
+}
+
+async function chunks<T>(ids:string[],read:(ids:string[])=>PromiseLike<{data:T[]|null;error:{code:string}|null}>){
+ const groups=Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,i*100+100));
+ const result=await Promise.all(groups.map(read));return {data:result.flatMap(item=>item.data??[]),error:result.find(item=>item.error)?.error??null};
 }

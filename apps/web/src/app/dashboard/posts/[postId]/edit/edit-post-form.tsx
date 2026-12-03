@@ -5,6 +5,7 @@ import {
   POST_IMAGE_MAX_BYTES,
   POST_TITLE_MAX_LENGTH,
   type PublicationErrors,
+  type WhatsAppSenderOption,
   validatePublication,
 } from "@popapost/core";
 import {
@@ -20,6 +21,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { WhatsAppSenderPicker } from "@/components/whatsapp-sender-picker";
 import type {
   PostEditFormInput,
   PublishingChannelOption,
@@ -33,8 +35,8 @@ type EditStage = "idle" | "preparing" | "uploading" | "saving" | "success";
 
 export function EditPostForm({
   postId,
-  editKey,
-  expectedUpdatedAt,
+  editKey: initialEditKey,
+  expectedUpdatedAt: initialExpectedUpdatedAt,
   initialTitle,
   initialCaption,
   initialScheduledLocal,
@@ -42,6 +44,8 @@ export function EditPostForm({
   unavailableDestinationCount,
   timezone,
   channels,
+  senders,
+  initialSenderId,
 }: {
   postId: string;
   editKey: string;
@@ -53,10 +57,15 @@ export function EditPostForm({
   unavailableDestinationCount: number;
   timezone: string;
   channels: PublishingChannelOption[];
+  senders: WhatsAppSenderOption[];
+  initialSenderId: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const [editKey] = useState(initialEditKey);
+  const [expectedUpdatedAt] = useState(initialExpectedUpdatedAt);
   const [title, setTitle] = useState(initialTitle);
+  const [senderId, setSenderId] = useState(initialSenderId);
   const [caption, setCaption] = useState(initialCaption);
   const [scheduledLocal, setScheduledLocal] = useState(initialScheduledLocal);
   const [selectedIds, setSelectedIds] = useState(initialSelectedChannelIds);
@@ -135,6 +144,7 @@ export function EditPostForm({
       title,
       caption,
       channelIds: selectedIds,
+      senderId,
       scheduledLocal,
       media: file
         ? { mimeType: file.type, size: file.size }
@@ -314,7 +324,7 @@ export function EditPostForm({
 
       <section className="rounded-md border bg-card p-4" aria-labelledby="edit-image-heading">
         <h2 id="edit-image-heading" className="text-base font-semibold">Image</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Keep the current private JPEG or replace it with another JPEG up to 6 MB.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Keep the saved message, or upload a JPEG poster up to 6 MB.</p>
         <div className="mt-5 space-y-3">
           <input
             ref={fileInputRef}
@@ -344,11 +354,11 @@ export function EditPostForm({
           ) : (
             <div className="flex min-h-24 flex-col items-start justify-center rounded-md border bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">Current private JPEG</p>
+                <p className="text-sm font-medium text-foreground">Saved message</p>
                 <p className="mt-1 text-xs text-muted-foreground">It will be kept unless a replacement is selected.</p>
               </div>
               <Button type="button" variant="secondary" size="mobile" className="mt-3 sm:mt-0 sm:min-h-9" onClick={() => fileInputRef.current?.click()} disabled={pending}>
-                Replace JPEG
+                Add / replace poster
               </Button>
             </div>
           )}
@@ -356,11 +366,13 @@ export function EditPostForm({
         </div>
       </section>
 
+      <WhatsAppSenderPicker value={senderId} options={senders} disabled={pending} error={fieldErrors.sender}
+        onChange={value=>{setSenderId(value);setSelectedIds([]);clearFieldError("sender");clearFieldError("channels");}}/>
       <fieldset className="rounded-md border bg-card p-4" aria-describedby="edit-channels-help">
         <legend className="px-1 text-base font-semibold">Publishing groups</legend>
         <p id="edit-channels-help" className="mt-1 text-sm text-muted-foreground">Choose one or more active, approved WhatsApp groups.</p>
         <div className="mt-4 divide-y rounded-md border">
-          {channels.map((channel) => {
+          {channels.filter(channel=>channel.senderId===senderId).map((channel) => {
             const checked = selectedIds.includes(channel.id);
             return (
               <label key={channel.id} className="flex min-h-14 cursor-pointer items-center gap-3 p-3 hover:bg-muted">
@@ -413,7 +425,7 @@ export function EditPostForm({
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-muted-foreground">Image</dt>
-            <dd className="mt-1 font-medium text-foreground">{file ? "Replacement selected" : "Keep current JPEG"}</dd>
+            <dd className="mt-1 font-medium text-foreground">{file ? "Replacement selected" : "Keep saved media"}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Destinations</dt>

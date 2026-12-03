@@ -67,7 +67,7 @@ export async function updateScheduledPost(
   input: PostEditFormInput,
   replacementImagePath: string | null
 ): Promise<UpdateScheduledPostResult> {
-  const current = await getCurrentPostContext();
+  const current = await getCurrentPostContext({ requirePublishing: true });
   if (!current.success) return current;
 
   const { context, supabase } = current;
@@ -84,7 +84,7 @@ export async function updateScheduledPost(
     return { success: false, error: "The post edit request is invalid." };
   }
 
-  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds))) {
+  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds, input.senderId))) {
     return {
       success: false,
       error: "One or more publishing groups are no longer available.",
@@ -142,7 +142,8 @@ export async function updateScheduledPost(
 
   if (
     updated.replaced_image_path &&
-    updated.replaced_image_path !== replacementImagePath
+    updated.replaced_image_path !== replacementImagePath &&
+    updated.replaced_image_path.startsWith(`${context.orgId}/${postId}/`)
   ) {
     const { error: cleanupError } = await supabase.storage
       .from("post-media")

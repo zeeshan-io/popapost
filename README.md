@@ -1,11 +1,12 @@
-# PopaPost
+# Popapost
 
-PopaPost is a multi-tenant publishing scheduler for non-profits. The MVP lets
+Popapost is a multi-tenant publishing scheduler for non-profits. The application lets
 operators select approved WhatsApp groups, create a post once, schedule it in
 their organization timezone, and track its delivery state.
 
 ## Architecture
 
+- `apps/marketing` - buildless public website at https://popapost.com
 - `apps/web` - Next.js 15 operator dashboard and authenticated server actions
 - `packages/core` - framework-independent publication and delivery contracts
 - `packages/adapter-whatsapp` - thin WAHA HTTP adapter
@@ -13,8 +14,8 @@ their organization timezone, and track its delivery state.
 - `packages/ui` - shared shadcn-style presentation primitives
 - `supabase` - ordered Postgres migrations, RLS, Auth, and private Storage
 
-Browser code never receives WAHA credentials, elevated Supabase credentials,
-provider destination identifiers, or private media paths. Delivery transitions
+Browser code never receives WAHA or elevated Supabase credentials. Authorized
+media uploads use private Storage paths. Delivery transitions
 are database-fenced and accepted provider submissions are never blindly retried.
 
 ## Local development
@@ -23,8 +24,14 @@ Prerequisites:
 
 - Node.js 22
 - pnpm 9
-- access to the linked Supabase project
-- Docker Desktop and a paired WAHA GOWS session for WhatsApp workflows
+- an isolated local Supabase stack for development writes
+- Docker Desktop; paired WAHA is needed only for actual WhatsApp integration checks
+
+Start with [local development and Team verification](docs/LOCAL_DEVELOPMENT.md).
+The minimal stack has dedicated ports and excludes the delivery worker. The live
+application runs on Contabo with hosted Supabase, invitation-only access,
+multiple WhatsApp senders, a reusable Content library and week/month scheduling.
+See [current VPS state](docs/CONTABO_MIGRATION.md) before deployment work.
 
 Create `apps/web/.env.local` from `apps/web/.env.example`, then run:
 
@@ -59,6 +66,10 @@ not a production scheduler.
 
 ## Documentation
 
+- `deploy/marketing/README.md` - public website release, verification and rollback
+- `docs/MASJID_KHADIJAH_CLOUD_RELEASE.md` - current cloud release scope, including sender replacement and administrator management
+- `docs/LOCAL_DEVELOPMENT.md` - small isolated stack, Team behavior, database/browser proof, and safe shutdown
+- `docs/WHATSAPP_HOSTING_COST_RESEARCH.md` - multiple-number support, hosting options, current prices, and growth assumptions
 - `start-here.md` - required entry point for a new AI agent or engineer
 - `everything-about-this.md` - product origin, history, decisions, current scope, and ideas
 - `everything-technical-abut-this.md` - verified current architecture and implementation reference

@@ -14,6 +14,63 @@ PopaPost is a scheduling tool for non-profits. The UI should feel:
 
 Inspiration blend: Notion's warm minimalism + Miro's colorful confidence.
 
+### Account access
+
+Public entry points offer Sign in only, with a secondary password recovery
+control. Do not expose Create account or self-service signup on invitation
+pages. Invited users activate accounts at /activate using a private link. Existing
+users sign in with their current password. Developer support is visually distinct
+from the tenant identity and always displays the actual acting account.
+Hosted Supabase must also disable public signup; hiding controls is insufficient.
+
+### Content and planning workspace
+
+- WhatsApp connection actions have a clear hierarchy: primary Fetch groups (or
+  pairing), outlined Refresh status, quiet Edit label, amber Reconnect/replace
+  and red outlined Disconnect. Use decorative icons plus explicit text; retain
+  the existing confirmation dialogs and 44px targets. Separate connection
+  management from everyday actions, stacking the groups on smaller screens.
+- Approved publishing groups appear above discovery in a tinted checked section.
+  Use a checkmark and a visible group name; unavailable approvals have an explicit
+  amber state. Available groups retain separate plus/Approve controls. Approved
+  badges are status displays, not new clickable removal controls.
+
+- Library metadata uses a muted dashed-border panel labelled Team only. Call the
+  private title Internal name and category Library category. The sent message
+  and poster use separate white sections; save actions distinguish creation
+  (Save to library) from editing (Save changes).
+- The WhatsApp-style preview uses isolated chat tokens: beige #efeae2 canvas,
+  #d9fdd3 outgoing bubble, #111b21 text, #667781 secondary, #f6f6f6 header,
+  #d9ddd3 borders and #e1e5e3 avatar. Preserve poster aspect ratio, line breaks and
+  right-aligned bubble placement. Icons are decorative, not working controls.
+  Label it Example layout and explain device/theme variation. A static example
+  time must never imply actual submission or receipt; do not show delivery ticks.
+  Sources: https://www.meta.com/design-at-meta/blog/whatsapp-user-interface-update/
+  and https://blog.whatsapp.com/chat-themes-to-reflect-your-style/ .
+
+- Content is the primary workspace; delivery history is secondary. Library cards
+  use a consistent 4:3 poster preview, category, title, caption excerpt and clear
+  Schedule/Edit actions. Text-only items have a restrained typographic preview.
+- The planner separates Content, Sender/groups, Dates/times and Review. Use a
+  bordered two-column desktop layout and stacked mobile sections. All date and
+  time controls retain 44px targets. Selected dates show a check as well as color.
+- Week/Month/Agenda form one view control. Planning is an explicit primary action;
+  viewing a calendar must never create or submit a schedule.
+- Popapost is the primary product brand in the sidebar and mobile header. The
+  masjid name and optional small logo are secondary workspace identity. Keep
+  the product spelling Popapost; never replace its wordmark with a tenant name.
+- Organization appearance may override primary/ring tokens using an approved
+  preset. The current Masjid workspace uses Popapost Verdant. Navy and Jade are
+  optional presets rather than a Masjid-specific global rebrand.
+- Content posters use authenticated same-origin preview routes, not public
+  storage or expiring storage URLs. Text, JPEG and PNG are supported.
+- Approved logo: Spark with the line, from the separate Figma design chat. Reuse
+  canonical SVGs under `public/branding/popapost` without changing geometry or
+  aspect ratio. Verdant is the product default; Emerald (#047857, hover #065f46,
+  soft #d1fae5) is an approved alternate preset. The lockup is the primary brand;
+  the mark is the favicon. Keep tenant identity secondary.
+
+
 ---
 
 ## 01 — Color Palette
@@ -76,7 +133,7 @@ To switch themes, change the 3 primary values in `apps/web/src/app/globals.css` 
 
 | Token | Hex | Role |
 |-------|-----|------|
-| `status-scheduled` | `#fef3c7` bg / `#d97706` text | Awaiting send |
+| `status-scheduled` | `#fef3c7` bg / `#92400e` text | Awaiting send |
 | `status-claimed` | `#dbeafe` bg / `#2563eb` text | Worker processing |
 | `status-delivered` | `#dcfce7` bg / `#16a34a` text | Successfully sent |
 | `status-failed` | `#fef2f2` bg / `#dc2626` text | Send failed |
@@ -352,3 +409,14 @@ When building PopaPost UI:
 6. Sidebar: fixed left, `bg-muted` background, `border-r`
 7. Forms: `space-y-4` between fields, labels above with `text-xs font-medium`
 8. Empty states: centered, icon + heading + description + CTA
+
+### Selected sidebar identity (November 24)
+
+Use the approved option 01 refinement from the Figma design chat: 28px Spark
+mark only, 8px gap, 1×28px divider, 8px gap, and 163×52px tenant badge. The
+shared identity is 208×52px; desktop header is 240×84px. Mobile uses a 56px
+header, 193×44px brand link, 24px Spark, 20px tenant logo and 152×40px badge. Tenant badge contains the actual logo, 12px organization name and 10px
+Publishing workspace caption. The product wordmark stays on sign-in/landing
+pages. Header selection: https://www.figma.com/design/wVQ5ECbTmyft6ywaxjmTEm?node-id=17-682
+
+Mobile refinement: https://www.figma.com/design/wVQ5ECbTmyft6ywaxjmTEm?node-id=20-748

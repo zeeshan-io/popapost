@@ -1,5 +1,5 @@
-import { WahaClient, sendImage } from "@popapost/adapter-whatsapp";
-import type { DeliveryFailureClass } from "@popapost/core";
+import { WahaClient, sendImage, sendText, getSessionState, checkGroupAccess } from "@popapost/adapter-whatsapp";
+import {detectPostImageMimeType, type DeliveryFailureClass} from "@popapost/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fromByteArray } from "base64-js";
 import type {
@@ -17,7 +17,8 @@ interface ClaimedDeliveryRow {
   provider_session_ref: string;
   provider_destination: string;
   post_caption: string;
-  post_image_path: string;
+  post_image_path: string | null;
+  post_message_kind: "image"|"text";
   attempt_count: number;
 }
 
@@ -43,12 +44,10 @@ export function createSupabaseDeliveryStore(
   client: SupabaseClient,
   options: {
     workerId: string;
-    sessionRef?: string;
     leaseSeconds?: number;
     reservationSeconds?: number;
   }
 ): DeliveryStore {
-  const sessionRef = options.sessionRef ?? "default";
   const leaseSeconds = options.leaseSeconds ?? 60;
   const reservationSeconds = options.reservationSeconds ?? 15;
 
@@ -81,10 +80,9 @@ export function createSupabaseDeliveryStore(
 
     async claim(batchSize) {
       const { data, error } = await client.rpc(
-        "materialize_and_claim_due_deliveries",
+        "claim_sender_deliveries",
         {
           target_worker_id: options.workerId,
-          target_session_ref: sessionRef,
           target_batch_size: batchSize,
           target_lease_seconds: leaseSeconds,
         }
@@ -127,6 +125,11 @@ export function createSupabaseDeliveryStore(
       });
     },
 
+    hold(deliveryId, claimToken, reason) {
+      return invokeBooleanRpc(client, "hold_claimed_whatsapp_delivery", {
+        target_delivery_id: deliveryId, target_claim_token: claimToken, reason,
+      });
+    },
     beginDispatch(deliveryId, claimToken) {
       return invokeBooleanRpc(client, "begin_delivery_dispatch", {
         target_delivery_id: deliveryId,
@@ -185,7 +188,20 @@ export function createWahaSender(config: {
   fetchImplementation?: typeof fetch;
 }): WhatsAppSender {
   return {
+    async sendText(input) {
+      const result=await sendText(new WahaClient({...config,session:input.sessionRef}),{chatId:input.destination,text:input.text});
+      return {messageId:result.messageId};
+    },
+    async verify(input) {
+      const client = new WahaClient({ ...config, session: input.sessionRef });
+      try { if (await getSessionState(client) !== "working") return "connection_unavailable"; }
+      catch { return "connection_unavailable"; }
+      const access = await checkGroupAccess(client, input.destination);
+      return access === "allowed" ? "ready" : access === "denied" ? "destination_unavailable" : "destination_unverified";
+    },
     async sendImage(input) {
+      const mimeType=detectPostImageMimeType(input.imageBytes);
+      if(!mimeType)throw new WorkerPortError("invalid_media");
       const client = new WahaClient({
         baseUrl: config.baseUrl,
         apiKey: config.apiKey,
@@ -197,11 +213,25 @@ export function createWahaSender(config: {
         chatId: input.destination,
         caption: input.caption,
         imageBase64: bytesToBase64(input.imageBytes),
+        mimeType,
       });
 
       return { messageId: result.messageId };
     },
   };
+}
+
+/** Probe only due senders. No global/default session is ever used to route work. */
+export async function refreshDueWhatsAppSenders(client: SupabaseClient, config: { baseUrl: string; apiKey: string; fetchImplementation?: typeof fetch }) {
+  const { data, error } = await client.rpc("due_whatsapp_senders");
+  if (error) throw new WorkerPortError("sender_probe_lookup_failed");
+  await Promise.all(((data ?? []) as Array<{ id: string; session_ref: string; revision: number }>).map(async sender => {
+    let state: Awaited<ReturnType<typeof getSessionState>>;
+    try { state = await getSessionState(new WahaClient({ ...config, session: sender.session_ref, requestTimeoutMs: 10_000 })); }
+    catch { state = "offline"; }
+    const observation = await client.rpc("observe_whatsapp_sender", { target_id: sender.id, expected_revision: sender.revision, observed_state: state });
+    if (observation.error) throw new WorkerPortError("sender_observation_failed");
+  }));
 }
 
 function mapClaimedDelivery(row: ClaimedDeliveryRow): ClaimedDelivery {
@@ -213,7 +243,9 @@ function mapClaimedDelivery(row: ClaimedDeliveryRow): ClaimedDelivery {
     !row.provider_session_ref ||
     !row.provider_destination ||
     !row.post_caption ||
-    !row.post_image_path ||
+    !["image","text"].includes(row.post_message_kind) ||
+    (row.post_message_kind==="image"&&!row.post_image_path) ||
+    (row.post_message_kind==="text"&&row.post_image_path!==null) ||
     !Number.isInteger(row.attempt_count)
   ) {
     throw new WorkerPortError("invalid_claim_response");
@@ -227,7 +259,8 @@ function mapClaimedDelivery(row: ClaimedDeliveryRow): ClaimedDelivery {
     providerSessionRef: row.provider_session_ref,
     providerDestination: row.provider_destination,
     caption: row.post_caption,
-    imagePath: row.post_image_path,
+    imagePath: row.post_image_path??"",
+    messageKind: row.post_message_kind,
     attemptCount: row.attempt_count,
   };
 }

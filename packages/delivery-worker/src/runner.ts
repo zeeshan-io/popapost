@@ -3,6 +3,7 @@ import {
   createSupabaseDeliveryStore,
   createSupabasePrivateMediaStore,
   createWahaSender,
+  refreshDueWhatsAppSenders,
 } from "./ports";
 import { dispatchDeliveries, type DeliveryWorkerSummary } from "./index";
 
@@ -12,7 +13,6 @@ export interface DeliveryWorkerEnvironment {
   wahaBaseUrl: string;
   wahaApiKey: string;
   workerId: string;
-  sessionRef: string;
   batchSize: number;
 }
 
@@ -27,14 +27,13 @@ export function readDeliveryWorkerEnvironment(
   const wahaBaseUrl = requireValue(environment.WAHA_BASE_URL, "WAHA_BASE_URL");
   const wahaApiKey = requireValue(environment.WAHA_API_KEY, "WAHA_API_KEY");
   const workerId = environment.DELIVERY_WORKER_ID?.trim() || "local-worker";
-  const sessionRef = environment.WAHA_SESSION?.trim() || "default";
   const batchSize = Number(environment.DELIVERY_BATCH_SIZE ?? "10");
 
   if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 25) {
     throw new Error("DELIVERY_BATCH_SIZE must be an integer from 1 to 25");
   }
 
-  if (workerId.length > 120 || sessionRef.length > 120) {
+  if (workerId.length > 120) {
     throw new Error("Worker and session identifiers must be 120 characters or fewer");
   }
 
@@ -44,7 +43,6 @@ export function readDeliveryWorkerEnvironment(
     wahaBaseUrl,
     wahaApiKey,
     workerId,
-    sessionRef,
     batchSize,
   };
 }
@@ -60,11 +58,11 @@ export async function runDeliveryWorkerOnce(
     }
   );
 
+  await refreshDueWhatsAppSenders(supabase, { baseUrl: environment.wahaBaseUrl, apiKey: environment.wahaApiKey });
   return dispatchDeliveries(
     {
       deliveries: createSupabaseDeliveryStore(supabase, {
         workerId: environment.workerId,
-        sessionRef: environment.sessionRef,
       }),
       media: createSupabasePrivateMediaStore(supabase),
       whatsapp: createWahaSender({

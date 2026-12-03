@@ -13,7 +13,6 @@ export async function finalizePostAction(postId: string, input: PostFormInput) {
   const result = await finalizePost(postId, input);
   if (result.success) {
     revalidatePath("/dashboard");
-    revalidatePath("/dashboard/posts/new");
     revalidatePath("/dashboard/schedule");
   }
   return result;

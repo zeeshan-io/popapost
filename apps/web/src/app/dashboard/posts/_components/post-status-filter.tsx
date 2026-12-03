@@ -23,8 +23,8 @@ export function PostStatusFilter({
         {FILTERS.map((filter) => {
           const current = currentStatus === filter.status;
           const href = filter.status
-            ? `/dashboard?status=${filter.status}`
-            : "/dashboard";
+            ? `/dashboard/history?status=${filter.status}`
+            : "/dashboard/history";
 
           return (
             <li key={filter.label}>

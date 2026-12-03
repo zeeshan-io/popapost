@@ -1,6 +1,6 @@
 # Start Here: PopaPost Agent Handoff
 
-> Last updated: August 28, 2026
+> Last updated: December 3, 2026
 > Audience: AI coding agents and engineers entering the repository
 > Goal: obtain enough verified context to start useful work without reopening settled decisions or endangering real delivery data
 
@@ -12,18 +12,65 @@ code, migrations, runtime state, and focused checks prove reality.
 
 ## Current Checkpoint
 
-- Repository: private `zeeshan-io/popapost`.
-- Branch: `main`.
+- December 3: the independent static website is live at https://popapost.com.
+  Its source and deployment are in `apps/marketing` and `deploy/marketing`.
+  The authenticated Masjid app and enabled continuous worker remain separate.
+  See [website operations](deploy/marketing/README.md) and the latest progress
+  entry. Covenant is independently managed by its own project chats; this
+  repository only documents shared-host boundaries.
+
+- November 25 deployment supersedes older hosting snapshots below: the existing
+  Masjid hostname runs on Contabo, with the laptop public app/tunnel stopped.
+  Existing hosted accounts/data are retained. Web/private WAHA passed host reboot;
+  one hosted number is working with an approved group. The user confirmed the
+  first authorized cloud test arrived once, and the paired session recovered
+  after a provider restart. Continuous dispatch is enabled and healthy; do not
+  rerun that test. The latest web release includes loading feedback, branded
+  sharing metadata and the persistent Server Actions key fix. Start with
+  [current VPS state](docs/CONTABO_MIGRATION.md)
+  and the newest [progress entry](docs/PROGRESS.md).
+
+- Latest UI: Content library, Month/Week/Agenda planner, shared posting times with
+  date overrides, text-only and native JPEG/PNG posters. Popapost is the primary
+  product brand; Masjid Khadijah is secondary workspace identity. Automatic
+  dispatch remains paused locally. See [planner scope](docs/CONTENT_MONTHLY_PLANNER.md)
+  and [November 24 launch checklist](docs/LAUNCH_NOVEMBER_24.md).
+- Separate user-requested Figma logo chat: `01a20bc7-e306-7bc1-b6b8-e7b477b825a9`.
+  Do not treat its proposals as approved or edit its assets concurrently.
+
+- Current requirements: [Masjid Khadijah cloud release](docs/MASJID_KHADIJAH_CLOUD_RELEASE.md).
+  Daily WhatsApp scheduling at `masjidkhadijah.popapost.com`, unattended cloud
+  operation, number replacement, and owner-managed administrators now come first.
+  This supersedes the older decision to defer Team/invitations until after MVP.
+- Multiple connected numbers per organization, sender selection per post, and
+  future paying masjid tenants are required. The prior single-number restriction
+  is superseded. [Hosting/cost research](docs/WHATSAPP_HOSTING_COST_RESEARCH.md)
+  compares the existing Cloudflare/Vercel/Supabase accounts and alternatives.
+- Repository: `zeeshan-io/popapost` (GitHub reported public on November 23).
+- Source baseline: `main` at `5ef3ca2`; new preparation branch
+  `codex/masjid-cloud-release`.
 - Last pre-handoff baseline: `4093635` (`docs: adopt owner-only MVP launch plan`).
 - Product: WhatsApp-group scheduling MVP for non-profits.
 - Implemented: onboarding, channel sync/selection, post create/list/edit,
   Calendar/Agenda, database-fenced delivery worker, Docker packaging.
-- Planned next: owner-only self-service WhatsApp connection and outage safety.
-- Collaboration: exactly one supported owner/operator per organization.
+- Multiple sender selection, owner connection lifecycle/group approval, and
+  outage holds/recovery are implemented locally. Two distinct test numbers are paired; owner-approved group metadata caching,
+  discovery and both authorized test receipts are verified. Cloud operation and
+  owner notifications remain next.
+- Owner-managed administrator invitations/removal and publishing authorization
+  are implemented and verified locally. The hosted pilot has not received the
+  team migration. See [local testing](docs/LOCAL_DEVELOPMENT.md).
 - Domain: `popapost.com` through Cloudflare; DNSSEC enabled.
 - Allocated hostnames: `staging.popapost.com`, `app.popapost.com`; no record until
   the corresponding real origin exists.
-- Local Supabase: not initialized; `supabase/config.toml` is absent.
+- Hostname binding and private same-origin poster previews pass local production-
+  mode checks. Configure real hosted org IDs before the OVH trial.
+- Local Supabase: `popapost-local`, dedicated ports 55630-55634. All 27 migrations are applied locally; no reset over paired data. The baseline 17-migration chain was proved twice before new work.
+- First explicitly authorized Home Affairs JPEG/caption test was submitted once
+  and accepted; local post shows sent. Owner confirmed receipt.
+  Continuous dispatch remains OFF; never rerun that submitted test.
+- Second-number Home Affairs test also submitted once; two distinct WhatsApp
+  accounts verified transiently. Continuous sending stays OFF.
 - Hosted staging/production: not proven.
 - August 28 runtime snapshot: Docker Desktop stopped, delivery worker count zero.
 
@@ -85,20 +132,20 @@ implemented behavior from an approved plan.
 
 ## Active Direction
 
-Step 7A is complete. Step 7B Team/permissions is deliberately deferred. The next
-engineering slice is Step 7C preparation and implementation:
+The [November release scope](docs/MASJID_KHADIJAH_CLOUD_RELEASE.md) governs new
+work. The local baseline and Step 7B Team foundation are now verified. Do not
+repeat initialization or use pilot data for schema experiments. Next:
 
 1. Complete remaining Cloudflare account controls outside the repository.
-2. Start Docker Desktop.
-3. Run `npx supabase init` to create tracked local configuration.
-4. Start local Supabase and run the full migration chain from empty state.
-5. Reset it again to prove reproducibility.
-6. Add owner-only connection/session schema and authorization helpers.
-7. Add versioned policy acceptance without account identity.
-8. Extend the WAHA adapter for sanitized session lifecycle, QR, and pairing code.
-9. Introduce opaque per-organization session routing.
-10. Add direct negative authorization, cross-org, privacy, and lifecycle tests.
-11. Provision hosted staging only before the first HTTPS pairing proof.
+2. Start only the isolated Popapost stack when needed; use `docs/LOCAL_DEVELOPMENT.md`.
+3. Add multiple owner-managed connection/session records and versioned policy acceptance.
+4. Extend the WAHA adapter for sanitized lifecycle, QR, and pairing-code APIs.
+5. Persist the chosen sender/generation per schedule; replace the global default session.
+6. Add privacy-minimizing group approval, readiness holds, cancellation/recovery, and alerts.
+7. Prove negative authorization, cross-org boundaries, lifecycle races, and no-resend behavior.
+8. Scope the Masjid hostname to its organization before hosting. Complete Auth origins and email-confirmation checks.
+9. Use the owner's available dedicated test number/group when the pairing screen is ready.
+10. Buy OVH only near final cloud verification, with explicit purchase authorization. No purchase is authorized yet.
 
 Do not use the pilot Supabase project as the first target for new authorization
 or connection migrations.
@@ -116,8 +163,9 @@ or connection migrations.
 - Elevated Supabase credentials are worker-only.
 - Provider acceptance is `submitted`, not recipient delivery.
 - Submitted or ambiguous post-dispatch work is never automatically retried.
-- Initial collaboration is one owner/operator per organization.
-- Team, invitations, admins/members, and five capabilities are post-MVP.
+- Owner-managed administrator invitations/removals are locally verified. A
+  general capability catalog is still deferred. Do not manually promote hosted
+  memberships to bypass the invitation flow or the pending migration rollout.
 - `popapost.com` uses Cloudflare Registrar and DNS.
 - Staging and production names remain without records until real origins exist.
 - Initial hosted topology is one modest Docker-capable host; do not split the web
@@ -155,6 +203,9 @@ or connection migrations.
   are owner-only.
 - Existing broad owner/admin checks are compatibility debt. Do not copy them into
   new Step 7 code.
+- The current release must centralize administrator publishing authorization and
+  enforce removal at server/database boundaries; sensitive account/number and
+  administrator-management operations remain owner-controlled.
 - Do not manually promote an admin/member as an operational workaround.
 
 ### Delivery

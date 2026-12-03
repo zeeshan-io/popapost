@@ -1,0 +1,21 @@
+name: popapost-whatsapp-test
+
+services:
+  waha:
+    image: devlikeapro/waha:gows-2026.10.1
+    restart: "no"
+    ports:
+      - "127.0.0.1:55888:3000"
+    environment:
+      WAHA_API_KEY: ${POPAPOST_TEST_WAHA_API_KEY:?Use the dedicated test launcher}
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_WORKER_RESTART_SESSIONS: "false"
+    logging:
+      driver: none
+    volumes:
+      - test_sessions:/app/.sessions
+
+volumes:
+  test_sessions:

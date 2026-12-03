@@ -1,0 +1,53 @@
+# Isolated Popapost development database; never link this configuration to production.
+project_id = "popapost-local"
+
+[api]
+enabled = true
+port = 55631
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55632
+shadow_port = 55630
+major_version = 17
+
+[db.seed]
+enabled = false
+sql_paths = []
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+port = 55633
+
+[local_smtp]
+enabled = false
+port = 55634
+
+[storage]
+enabled = true
+file_size_limit = "6MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3040"
+additional_redirect_urls = ["http://localhost:3040/auth/callback"]
+jwt_expiry = 3600
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[functions.manage-access]
+verify_jwt = false

@@ -21,6 +21,8 @@ dist/
 .next-dev/
 .turbo/
 coverage/
+test-results/
+playwright-report/
 *.log
 *.tsbuildinfo
 
@@ -29,6 +31,7 @@ coverage/
 supabase/.temp/
 
 # Local deployment state
+deploy/backups/
 deploy/env/*.env
 waha-state/
 Caddyfile.local
@@ -36,3 +39,15 @@ Caddyfile.local
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+# Local launcher state
+deploy/run/
+
+# Private connector tooling and credentials
+deploy/tools/
+deploy/env/*.token
+
+# Private, manually delivered activation credentials
+deploy/env/*.json
+deploy/env/ssh/
+deploy/env/server-actions.key

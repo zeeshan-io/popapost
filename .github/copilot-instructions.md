@@ -4,9 +4,18 @@
 
 ## Project Overview
 
-PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-profits. The owner-only MVP schedules posts to explicitly approved existing WhatsApp groups. Instagram, Facebook, websites, mobile apps, Team management, invitations, and configurable roles are deferred.
+PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-profits. The implemented baseline schedules posts to explicitly approved existing WhatsApp groups. The November 23 owner request now prioritizes cloud operation at `masjidkhadijah.popapost.com`, sender replacement, and owner-managed administrators/invitations before fundraising integrations. Read `docs/MASJID_KHADIJAH_CLOUD_RELEASE.md`; it supersedes older owner-only scope statements. Instagram, Facebook, websites, mobile apps, and a general configurable-role system remain deferred.
 
 **Tech stack**: Next.js 15 (App Router) + React 19 + Tailwind CSS 4 + shadcn-style Radix components + Supabase + Turborepo + WAHA (WhatsApp)
+
+The owner also requires multiple connected numbers per organization with sender
+selection per post and a path to paid service for other masjids. Older single-
+number restrictions are superseded. See `docs/WHATSAPP_HOSTING_COST_RESEARCH.md`;
+current Vercel/Supabase plans are Free. The user purchased Contabo; the public
+web app and continuous scheduler run there. The user confirmed the first cloud
+test arrived once, and the paired session recovered after restart. Do not rerun
+that submitted test or assume the historical pilot pause is current. Read
+`docs/CONTABO_MIGRATION.md` for the live runtime and remaining recovery work.
 
 **Monorepo structure**:
 - `apps/web/` — Operator dashboard (`@popapost/web`, port 3000)
@@ -62,9 +71,9 @@ PopaPost is a "Create Once, Publish Everywhere" scheduling platform for non-prof
 | Decision | Choice |
 |----------|--------|
 | Product name | PopaPost |
-| GitHub | `zeeshan-io/popapost` (private, AGPL public later) |
+| GitHub | `zeeshan-io/popapost` (public; never include private runtime data) |
 | Domain | `popapost.com` through Cloudflare; DNSSEC enabled |
-| MVP collaboration | Exactly one supported owner/operator per organization |
+| Required collaboration | Owner-managed administrators/invitations verified locally; hosted migration pending |
 | Framework | Next.js App Router |
 | UI | shadcn-style Radix components + Tailwind CSS |
 | Backend | Supabase (new dedicated project) |

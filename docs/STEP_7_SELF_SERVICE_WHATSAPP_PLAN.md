@@ -1,5 +1,14 @@
 # Step 7 - Self-Service WhatsApp And Connection Safety Plan
 
+> Scope update, November 23, 2026: the owner now requires adding/removing
+> administrators for the Masjid cloud release. Read
+> [the current scope](MASJID_KHADIJAH_CLOUD_RELEASE.md), which supersedes this
+> document's owner-only launch restriction and deferred Team/invitations decision.
+> Keep the connection, privacy, holds, recovery, and no-resend requirements below.
+> The subsequent multi-number request also supersedes the one-number-per-org
+> limit. Each schedule must retain its chosen sender; defaults/replacements must
+> not silently reroute it. See the current scope and hosting/cost research.
+
 > Status: Approved for implementation after the July 29 pilot
 > Decision date: July 29, 2026
 > Governing guidance: `DESIGN.md`, `/ui-development`, `/backend-development`, `/supabase`
@@ -190,14 +199,22 @@ Permanent disconnect:
   adapter tests pass. Before HTTPS pairing begins, deploy isolated staging with
   separate Supabase data, secrets, volumes, and dispatch disabled.
 
-### 7B - Team And Permission Foundation (Deferred)
+### 7B - Team And Permission Foundation (Locally Verified November 23)
 
-- No Team UI, invitation flow, backup-admin path, or capability catalog ships in
-  the owner-only MVP.
-- Preserve existing role values for compatibility, but add no new direct
-  `owner`/`admin` checks for future features. New MVP connection operations use
-  an owner-only authorization helper.
-- Revisit this slice when pilot evidence requires a second operator.
+- `/dashboard/team` provides owner-created, verified-email-bound, expiring
+  administrator invitations, revocation, and access removal. `/invite` supports
+  separate sign-in/signup and explicit acceptance. Links are manually shared;
+  only hashes are stored. No email service is required for invitation delivery.
+- Publishing authorization is centralized in core and database helpers. Owners
+  manage team/connections/groups; administrators publish using approved groups.
+  Membership DML is RPC-only. Removed users lose access with existing JWTs;
+  accepted-link replay does not restore it. Scheduled posts remain auditable.
+- All 18 migrations, SQL denial/replay/media cases, desktop/mobile journeys,
+  keyboard behavior, and concurrent accept/revoke checks pass locally. See
+  `docs/PROGRESS.md` and `docs/LOCAL_DEVELOPMENT.md`. This is not a hosted rollout.
+- General configurable roles, ownership transfer, and organization switching
+  remain deferred. Historical owner-only sections above are superseded by the
+  current release scope and this implementation checkpoint.
 
 ### 7C - Self-Service WhatsApp Connection
 

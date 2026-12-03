@@ -1,4 +1,4 @@
-import { WahaClient } from "./client";
+import { WahaClient, WahaHttpError } from "./client";
 
 interface WahaGroup {
   JID: string;
@@ -23,10 +23,12 @@ export async function getGroups(client: WahaClient): Promise<NormalizedGroup[]> 
   let offset = 0;
 
   while (true) {
+    if (offset >= 2000) throw new Error("group_discovery_limit");
     const page = await client.request<WahaGroup[]>(
       "GET",
-      `/api/${client.sessionName}/groups?limit=${limit}&offset=${offset}&sortBy=subject&sortOrder=asc`
+      `/api/${encodeURIComponent(client.sessionName)}/groups?limit=${limit}&offset=${offset}&sortBy=subject&sortOrder=asc`
     );
+    if (!Array.isArray(page)) throw new Error("invalid_group_response");
 
     for (const g of page) {
       const jid = typeof g.JID === "string" ? g.JID.trim() : "";
@@ -53,4 +55,28 @@ export async function getGroups(client: WahaClient): Promise<NormalizedGroup[]> 
   }
 
   return [...groups.values()];
+}
+
+/** Account and participant identifiers are compared transiently, never returned. */
+export async function checkGroupAccess(client: WahaClient, jid: string): Promise<"allowed" | "denied" | "unknown"> {
+  if (!/^[0-9]+(?:-[0-9]+)?@g\.us$/.test(jid)) return "denied";
+  const base = `/api/${encodeURIComponent(client.sessionName)}/groups/${encodeURIComponent(jid)}`;
+  try {
+    await client.request("GET", base);
+    const [settings, me, participants] = await Promise.all([
+      client.request<{ adminsOnly?: unknown }>("GET", `${base}/settings/security/messages-admin-only`),
+      client.request<{ id?: unknown; lid?: unknown; jid?: unknown }>("GET", `/api/sessions/${encodeURIComponent(client.sessionName)}/me`),
+      client.request<Array<{ id?: unknown; pn?: unknown; role?: unknown }>>("GET", `${base}/participants/v2`),
+    ]);
+    if (typeof settings?.adminsOnly !== "boolean" || !Array.isArray(participants)) return "unknown";
+    const normalize = (id: unknown) => typeof id === "string" ? id.replace(/:\d+@/, "@").replace(/@s\.whatsapp\.net$/, "@c.us") : "";
+    const ids = new Set([me?.id, me?.lid, me?.jid].map(normalize).filter(Boolean));
+    if (!ids.size) return "unknown";
+    const own = participants.find(p => ids.has(normalize(p.id)) || ids.has(normalize(p.pn)));
+    if (!own || own.role === "left") return "denied";
+    if (!["participant", "admin", "superadmin"].includes(String(own.role))) return "unknown";
+    return !settings.adminsOnly || own.role === "admin" || own.role === "superadmin" ? "allowed" : "denied";
+  } catch (error) {
+    return error instanceof WahaHttpError && [403,404].includes(error.status) ? "denied" : "unknown";
+  }
 }

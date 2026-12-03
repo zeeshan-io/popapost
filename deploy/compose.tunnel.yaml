@@ -1,0 +1,26 @@
+# Run with compose.yaml for the existing Cloudflare Tunnel origin.
+# Ordinary `up -d` starts web + WAHA; dispatch remains opt-in.
+services:
+  caddy:
+    profiles: [direct-https]
+
+  web:
+    build:
+      secrets:
+        - server_actions_key
+    ports:
+      - "127.0.0.1:3045:3000"
+
+  waha:
+    # Same lightweight engine image used in the dedicated phone test.
+    image: devlikeapro/waha:gows-2026.10.1
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_PRINT_QR: "false"
+      WAHA_WORKER_RESTART_SESSIONS: "true"
+
+secrets:
+  server_actions_key:
+    file: ${POPAPOST_ACTIONS_KEY_FILE:-/opt/popapost/shared/server-actions.key}

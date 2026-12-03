@@ -13,6 +13,16 @@
   --color-primary-soft: #dcfce7;
   --color-primary-foreground: #ffffff;
   --color-ring: #15803d;
+  --color-brand-gold: #b8892e;
+
+  /* WhatsApp-style preview: isolated from the product and tenant themes. */
+  --color-chat-surface: #efeae2;
+  --color-chat-header: #f6f6f6;
+  --color-chat-outgoing: #d9fdd3;
+  --color-chat-text: #111b21;
+  --color-chat-muted: #667781;
+  --color-chat-line: #d9ddd3;
+  --color-chat-avatar: #e1e5e3;
 
   /* Core surfaces */
   --color-background: #fbfcfb;
@@ -35,7 +45,7 @@
 
   /* Status colors (delivery lifecycle) */
   --color-status-scheduled-bg: #fef3c7;
-  --color-status-scheduled-text: #d97706;
+  --color-status-scheduled-text: #92400e;
   --color-status-claimed-bg: #dbeafe;
   --color-status-claimed-text: #2563eb;
   --color-status-delivered-bg: #dcfce7;

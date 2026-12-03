@@ -31,6 +31,7 @@ export type PublicationField =
   | "title"
   | "caption"
   | "channels"
+  | "sender"
   | "schedule"
   | "image";
 

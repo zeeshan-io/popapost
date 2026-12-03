@@ -1,5 +1,19 @@
 # Everything About PopaPost
 
+> November 23, 2026 scope update: the owner's first release is daily WhatsApp
+> scheduling on `masjidkhadijah.popapost.com`, running in the cloud, with number
+> replacement and owner-managed administrators. The
+> [current release scope](docs/MASJID_KHADIJAH_CLOUD_RELEASE.md) supersedes older
+> owner-only/deferred-Team decisions below. These new capabilities have not shipped.
+> Multiple connected numbers with sender selection per post and future paying
+> masjid customers are also required; this supersedes the old single-number limit.
+> [Cost research](docs/WHATSAPP_HOSTING_COST_RESEARCH.md) records options without a purchase decision.
+>
+> November 23 implementation checkpoint: owner-managed Team invitations/removal
+> and administrator publishing are verified locally, including desktop/mobile
+> signup, scheduling, and existing-session revocation. The team migration is not
+> hosted. See [current progress](docs/PROGRESS.md) and [local testing](docs/LOCAL_DEVELOPMENT.md).
+
 > Last updated: August 28, 2026
 > Audience: founders, operators, product collaborators, engineers, and AI agents
 > Purpose: explain why PopaPost exists, how it evolved, what has been built, and what direction is approved

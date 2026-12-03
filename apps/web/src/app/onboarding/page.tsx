@@ -1,8 +1,10 @@
+import {currentTenant} from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "./onboarding-form";
 
 export default async function OnboardingPage() {
+  if((await currentTenant()).kind!=="unbound")redirect("/access");
   const supabase = await createClient();
   const {
     data: { user },

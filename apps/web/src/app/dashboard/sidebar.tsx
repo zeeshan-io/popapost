@@ -1,119 +1,20 @@
 "use client";
-
-import { createClient } from "@/lib/supabase/client";
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@popapost/ui";
+import {createClient} from "@/lib/supabase/client";
+import {Button,Dialog,DialogClose,DialogContent,DialogDescription,DialogHeader,DialogTitle,DialogTrigger,cn} from "@popapost/ui";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import {usePathname,useRouter} from "next/navigation";
+import type {User} from "@supabase/supabase-js";
+import {WorkspaceIdentity} from "@/components/workspace-identity";
+import type {OrganizationBranding} from "@/lib/branding";
+const workspace=[{href:"/dashboard/content",label:"Content",icon:"content"},{href:"/dashboard/schedule",label:"Schedule",icon:"calendar"},{href:"/dashboard/history",label:"Delivery history",icon:"history"}];
+const manage=[{href:"/dashboard/connections",label:"WhatsApp numbers",icon:"phone"},{href:"/dashboard/channels",label:"Publishing groups",icon:"groups"},{href:"/dashboard/team",label:"Team",icon:"team"},{href:"/dashboard/settings",label:"Appearance",icon:"settings"}];
+function NavIcon({name}:{name:string}){const paths:Record<string,React.ReactNode>={content:<><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></>,calendar:<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2M14 15h2"/></>,history:<><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></>,phone:<><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M10 5h4"/></>,groups:<><rect x="3" y="4" width="18" height="13" rx="3"/><path d="m7 17-2 4 7-4M7 9h10M7 12h6"/></>,team:<><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/></>,settings:<><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="4"/></>};return <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;}
+export function Sidebar({user,branding}:{user:User;branding:OrganizationBranding}){
+ const pathname=usePathname(),router=useRouter();
+ async function signOut(){await createClient().auth.signOut();router.push("/login");}
+ const active=(href:string)=>pathname.startsWith(href)||(href==="/dashboard/history"&&pathname.startsWith("/dashboard/posts/"));
 
-const navItems = [
-  { href: "/dashboard", label: "Posts" },
-  { href: "/dashboard/channels", label: "Channels" },
-  { href: "/dashboard/schedule", label: "Schedule" },
-];
-
-export function Sidebar({ user }: { user: User }) {
-  const pathname = usePathname();
-  const router = useRouter();
-
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-  }
-
-  return (
-    <>
-      <header className="flex h-14 shrink-0 items-center justify-between border-b bg-muted/30 px-4 md:hidden">
-        <span className="text-base font-semibold">PopaPost</span>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button type="button" variant="secondary" size="mobile">
-              Menu
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Navigation</DialogTitle>
-              <DialogDescription>
-                Move between your organization&apos;s PopaPost workspaces.
-              </DialogDescription>
-            </DialogHeader>
-            <nav className="mt-5 space-y-1" aria-label="Mobile navigation">
-              {navItems.map((item) => (
-                <DialogClose asChild key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className={`flex min-h-11 items-center rounded-md px-3 text-sm ${
-                      pathname === item.href
-                        ? "bg-accent font-medium text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </DialogClose>
-              ))}
-            </nav>
-            <div className="mt-5 border-t pt-4">
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="mobile"
-                className="mt-2 px-0 hover:bg-transparent hover:text-foreground"
-                onClick={handleSignOut}
-              >
-                Sign out
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </header>
-
-      <aside className="hidden w-56 shrink-0 flex-col border-r bg-muted/30 md:flex">
-        <div className="p-4">
-          <h2 className="text-lg font-semibold">PopaPost</h2>
-        </div>
-        <nav className="flex-1 space-y-1 px-2" aria-label="Primary navigation">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
-              className={`block rounded-md px-3 py-2 text-sm ${
-                pathname === item.href
-                  ? "bg-accent font-medium text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="border-t p-4">
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="small"
-            className="mt-2 px-0 hover:bg-transparent hover:text-foreground"
-            onClick={handleSignOut}
-          >
-            Sign out
-          </Button>
-        </div>
-      </aside>
-    </>
-  );
+ function links(mobile=false){return <nav aria-label={mobile?"Mobile navigation":"Primary navigation"} className="space-y-6">{[{label:"Workspace",items:workspace},{label:"Manage",items:manage}].map(section=><div key={section.label}><p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{section.label}</p><div className="space-y-1">{section.items.map(item=>{const link=<Link href={item.href} aria-current={active(item.href)?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors",active(item.href)?"bg-primary-soft font-semibold text-primary":"text-muted-foreground hover:bg-muted hover:text-foreground")}><NavIcon name={item.icon}/>{item.label}</Link>;return mobile?<DialogClose asChild key={item.href}>{link}</DialogClose>:<div key={item.href}>{link}</div>;})}</div></div>)}</nav>;}
+ return <><header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 md:hidden"><Link href="/dashboard/content" className="flex min-h-11 min-w-0 items-center" aria-label={`Popapost · ${branding.displayName}`}><WorkspaceIdentity branding={branding}/></Link><Dialog><DialogTrigger asChild><Button variant="secondary" size="mobile">Menu</Button></DialogTrigger><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Popapost</DialogTitle><DialogDescription>{branding.displayName} workspace</DialogDescription></DialogHeader><div className="mt-5">{links(true)}</div><div className="mt-5 border-t pt-4"><p className="truncate text-xs text-muted-foreground">{user.email}</p><Button variant="ghost" size="mobile" onClick={()=>void signOut()}>Sign out</Button></div></DialogContent></Dialog></header>
+ <aside className="hidden w-60 shrink-0 flex-col border-r bg-card md:flex"><Link href="/dashboard/content" className="flex items-center border-b px-4 py-4" aria-label={`Popapost · ${branding.displayName}`}><WorkspaceIdentity branding={branding}/></Link><div className="flex-1 overflow-y-auto px-3 py-6">{links()}</div><div className="space-y-3 border-t p-4"><p className="text-[10px] text-muted-foreground">Powered by <span className="font-semibold text-foreground">Popapost</span></p><div><p className="truncate text-xs text-muted-foreground">{user.email}</p><Button variant="ghost" size="small" className="mt-1 px-0" onClick={()=>void signOut()}>Sign out</Button></div></div></aside></>;
 }

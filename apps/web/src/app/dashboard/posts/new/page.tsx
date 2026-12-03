@@ -1,6 +1,8 @@
 import { buttonVariants } from "@popapost/ui";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentPostContext } from "@/lib/posts/context";
+import type { WhatsAppSenderOption } from "@popapost/core";
+import { Alert } from "@popapost/ui";
 import { CreatePostForm, type PublishingChannelOption } from "./post-form";
 
 export const dynamic = "force-dynamic";
@@ -8,44 +10,20 @@ export const revalidate = 0;
 
 export default async function CreatePostPage() {
   const submissionKey = crypto.randomUUID();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: membership } = user
-    ? await supabase
-        .from("memberships")
-        .select("org_id")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
-  const { data: organization } = membership
-    ? await supabase
-        .from("organizations")
-        .select("timezone")
-        .eq("id", membership.org_id)
-        .single()
-    : { data: null };
-  const { data: channelData, error } = membership
-    ? await supabase
-        .from("channels")
-        .select("id, name, metadata")
-        .eq("org_id", membership.org_id)
-        .eq("platform", "whatsapp")
-        .eq("is_active", true)
-        .eq("is_selected", true)
-        .order("name", { ascending: true })
-    : { data: null, error: null };
-
-  const channels: PublishingChannelOption[] = (channelData ?? []).map((channel) => ({
-    id: channel.id,
-    name: channel.name,
-    participantCount:
-      typeof channel.metadata?.participant_count === "number"
-        ? channel.metadata.participant_count
-        : null,
+  const current = await getCurrentPostContext({ requirePublishing: true });
+  if (!current.success) return <Alert tone="error">{current.error}</Alert>;
+  const { context, supabase } = current;
+  const organization = { timezone: context.timezone };
+  const senderResult = await supabase.from("whatsapp_senders").select("id,label,state,enabled")
+    .eq("org_id",context.orgId).eq("enabled",true).order("label").limit(10);
+  const senders = (senderResult.data ?? []) as WhatsAppSenderOption[];
+  const channelResult = senders.length ? await supabase.from("channels").select("id,name,metadata,sender_id")
+    .eq("org_id",context.orgId).eq("platform","whatsapp").eq("is_active",true).eq("is_selected",true)
+    .in("sender_id",senders.map(sender=>sender.id)).order("name") : { data:[],error:null };
+  const error = senderResult.error ?? channelResult.error;
+  const channels: PublishingChannelOption[] = (channelResult.data ?? []).map(channel=>({
+    id:channel.id, senderId:channel.sender_id, name:channel.name,
+    participantCount:typeof channel.metadata?.participant_count === "number" ? channel.metadata.participant_count : null,
   }));
 
   return (
@@ -77,18 +55,18 @@ export default async function CreatePostPage() {
             Create Post only shows active groups approved on the Channels page.
           </p>
           <Link
-            href="/dashboard/channels"
+            href="/dashboard/connections"
             className={buttonVariants({ className: "mt-4 min-h-11 sm:min-h-9" })}
           >
-            Manage channels
+            Manage WhatsApp numbers
           </Link>
         </section>
       ) : (
         <CreatePostForm
-          key={submissionKey}
           submissionKey={submissionKey}
           timezone={organization.timezone}
           channels={channels}
+          senders={senders}
         />
       )}
     </div>

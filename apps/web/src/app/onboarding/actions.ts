@@ -1,11 +1,13 @@
 "use server";
 
+import {currentTenant} from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 
 export async function createOrganization(
   _prevState: { error?: string; success?: boolean } | null,
   formData: FormData
 ): Promise<{ error?: string; success?: boolean }> {
+  if((await currentTenant()).kind!=="unbound")return {error:"This workspace is invitation-only. Ask its owner for an invitation."};
   const name = formData.get("name") as string;
 
   if (!name || name.trim().length < 2) {

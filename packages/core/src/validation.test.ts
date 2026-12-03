@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { POST_IMAGE_MAX_BYTES, type PublicationInput } from "./publication";
 import {
   hasJpegSignature,
+  detectPostImageMimeType,
   isUuid,
   toLocalDateTimeInputValue,
   validatePublication,
@@ -100,4 +101,13 @@ describe("publication edit helpers", () => {
     ).toBe("2026-07-29T12:00");
     expect(toLocalDateTimeInputValue("invalid", "America/Toronto")).toBeNull();
   });
+});
+describe("poster MIME detection",()=>{
+ const png=Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6WQAAAAASUVORK5CYII=","base64"));
+ it("distinguishes JPEG and native PNG and rejects truncated/spoofed PNG bytes",()=>{
+  expect(detectPostImageMimeType(Uint8Array.from([255,216,255,0,255,217]))).toBe("image/jpeg");
+  expect(detectPostImageMimeType(png)).toBe("image/png");
+  expect(detectPostImageMimeType(png.slice(0,-1))).toBeNull();
+  const spoof=png.slice();spoof[12]=0;expect(detectPostImageMimeType(spoof)).toBeNull();
+ });
 });

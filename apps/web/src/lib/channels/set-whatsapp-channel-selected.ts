@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentPostContext } from "@/lib/posts/context";
 
 export interface SetChannelSelectedResult {
   error?: string;
@@ -13,14 +13,9 @@ export async function setWhatsAppChannelSelected(
     return { error: "The selected channel is invalid." };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "Your session expired. Sign in and try again." };
-  }
+  const current = await getCurrentPostContext({ requireOwner: true });
+  if (!current.success) return { error: current.error };
+  const { supabase } = current;
 
   const { error } = await supabase.rpc("set_whatsapp_channel_selected", {
     target_channel_id: channelId,

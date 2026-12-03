@@ -1,0 +1,1 @@
+export default function Loading(){return <div className="mx-auto max-w-6xl space-y-6" aria-label="Loading content"><div className="h-20 rounded-lg bg-muted motion-safe:animate-pulse"/><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1,2,3].map(id=><div key={id} className="h-80 rounded-lg border bg-card motion-safe:animate-pulse"/>)}</div></div>;}

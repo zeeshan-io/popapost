@@ -19,7 +19,6 @@ describe("delivery worker environment", () => {
       wahaBaseUrl: "http://127.0.0.1:8888",
       wahaApiKey: "waha-key",
       workerId: "local-worker",
-      sessionRef: "default",
       batchSize: 10,
     });
   });

@@ -19,7 +19,7 @@ export async function finalizePost(
   postId: string,
   input: PostFormInput
 ): Promise<FinalizePostResult> {
-  const current = await getCurrentPostContext();
+  const current = await getCurrentPostContext({ requirePublishing: true });
   if (!current.success) return current;
 
   const { context, supabase } = current;
@@ -32,7 +32,7 @@ export async function finalizePost(
     };
   }
 
-  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds))) {
+  if (!(await verifyPublishingChannels(supabase, context.orgId, validation.value.channelIds, input.senderId))) {
     return {
       success: false,
       error: "One or more publishing groups are no longer available.",

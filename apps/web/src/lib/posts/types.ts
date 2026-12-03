@@ -2,11 +2,13 @@ import type { MembershipRole, PublicationErrors } from "@popapost/core";
 
 export interface PublishingChannelOption {
   id: string;
+  senderId: string;
   name: string;
   participantCount: number | null;
 }
 
 export interface PostFormInput {
+  senderId: string;
   submissionKey: string;
   title: string;
   caption: string;
@@ -47,6 +49,7 @@ export type FinalizePostResult =
     };
 
 export interface PostEditFormInput {
+  senderId: string;
   editKey: string;
   expectedUpdatedAt: string;
   title: string;

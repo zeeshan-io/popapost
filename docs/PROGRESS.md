@@ -2,9 +2,787 @@
 
 > Single source of truth for implementation status. Update after each sub-step, review, migration, build, and runtime verification.
 
-**Last updated:** August 28, 2026
-**Current phase:** Step 7A complete; Step 7C preparation
-**Current focus:** Establish isolated local Supabase migration testing, then implement owner-only self-service WhatsApp connection safety without touching pilot data
+**Last updated:** December 3, 2026
+**Current phase:** Cloud publishing enabled on Contabo after the confirmed single-send test and paired-session restart proof
+**Current focus:** Content-first publishing with reusable messages, week/month/agenda planning, shared times and date overrides, native JPEG/PNG posters and text-only updates. The owner confirmed the first hosted test arrived once. The continuous worker is healthy and the pilot banner is disabled. Connection UI and invitation preview polish is being released. The [current release scope](MASJID_KHADIJAH_CLOUD_RELEASE.md) governs this work.
+
+## December 3 - Public Popapost website and contact email
+
+- Prepared the accumulated cloud application, branding, migrations and website
+  source for the owner-requested GitHub push. Private runtime files remain
+  ignored. Focused package checks passed (73 core, 16 adapter, 23 worker tests),
+  and the web TypeScript check passed. Git publication does not redeploy services.
+- Built and published https://popapost.com/ with the approved Spark branding,
+  non-profit positioning, existing WhatsApp groups, pay-what-you-want/$0 pricing,
+  and explicitly upcoming Instagram/Facebook integrations. Omitted the unsupported
+  "only tool" claim after primary-source checks. All demo content is illustrative.
+- Kept the public website static and independent under apps/marketing, with
+  no framework bundle or database calls. Metadata, social image, sitemap,
+  robots, compression, caching, HTTPS/www canonical redirects and scoped CSP
+  are in place. The validated workspace chooser leads to existing sign-in.
+- Separate read-only Nginx container on loopback3047 has 32 MB / 0.25 CPU limits.
+  Current website release fa64ba9b0624cd38. Existing app/worker/WAHA/Covenant
+  container identities remained unchanged; app health and continuous scheduling
+  were verified after deployment. The existing Masjid tunnel route is preserved.
+- Configured owner-authorized info@popapost.com inbound forwarding to the already
+  verified Gmail destination. Exact rule Active; catch-all disabled; new public
+  MX records resolve. Overall dashboard status still Syncing at last observation;
+  end-to-end delivery was not tested. No outbound mail service was configured.
+- Desktop and 390px layout, FAQ, workspace routing, all public assets, compression
+  and redirects pass. No browser errors or broken loaded images. See
+  [marketing deployment](../deploy/marketing/README.md) for release/rollback details.
+
+## November 28 - Covenant shared-host coordination
+
+- At the user's request, coordinated with the Covenant hosting chat. Read-only
+  live checks found 6,822 MiB available RAM, 85G available disk and negligible CPU
+  load; Popapost web/worker/WhatsApp remain running. No service or DNS changes.
+- Agreed a separate Covenant runtime, database/keyring, loopback port 3046,
+  connector, release/rollback and resource limits. The verified Covenant baseline
+  is lightweight but local-only; wait for its tested invite-only hosted release.
+- Recorded the runtime contract, security gates, responsibility split and the
+  unconfirmed off-server backup destination in [Covenant co-hosting](COVENANT_CO_HOSTING.md).
+
+## November 25 - Image size feedback and returning sessions
+
+- User suspected their failed poster exceeded 6 MB. The live private bucket is
+  limited to 6,291,456 bytes and JPEG/PNG. Scoped Storage logs showed successful
+  signing/list/info calls, with no failed upload in that inspected window; the
+  original rejection cause is not conclusively established from server logs.
+- Added a safe error classifier and explicit selected-size/6 MB messages before
+  upload and for Storage size rejections. Invalid image errors block submission;
+  transient upload errors remain retryable. Provider error text/tokens/URLs are
+  never reflected in the user message. Duplicate submit clicks share the existing
+  in-flight guard/idempotent request flow.
+- The optional poster picker is the first content section on desktop/mobile.
+  Invalid replacements retain the prior image with a Keep current poster action;
+  an invalid first selection can explicitly continue without an image. Caption
+  text is preserved in both recovery flows.
+- Returning authenticated visitors previously saw the static public homepage's
+  Sign in link. Middleware now routes verified sessions from both / and /login
+  directly to Content, or the Developer console for a live Developer grant.
+  Existing getUser verification, tenant/role checks and refreshed-cookie copying
+  remain intact. Password-manager autocomplete fields are explicit; saved
+  passwords are not treated as authenticated sessions.
+- Five focused UI checks passed with actions/storage disabled, including the
+  image-first 320px layout, clear oversized rejection, no upload/save fallthrough,
+  text-only recovery and preserving a valid prior image. Size/error classifier
+  boundaries, safe redaction and retry behavior passed. No production fixture
+  content or image was created for these checks.
+- Web release `04d2f9cf915c3d56` is live, changing only four application files.
+  Production build passed and all 38 existing action IDs remain compatible.
+  Private/public health and anonymous protected-route redirects passed. The
+  running worker and WhatsApp container identities were preserved; automatic
+  scheduling remains enabled with successful empty polls and no test replay.
+- A fresh browser visit to the public root with the existing Developer session
+  went directly to the Developer console without a Sign in step. No credentials,
+  support grants, invitations, content saves or messages were created for it.
+
+## November 25 - Separate SMS research chat
+
+- At the user's explicit request, created SMS tool — Popapost context and research
+  (01a21571-7879-7713-96e3-6e7e5142c417), with architecture/deployment/roles,
+  scheduling/idempotency, privacy, cost priorities and the likely separate-product
+  direction. It has begun Canada-first SMS/MMS research and may read non-secret
+  code/docs only. It must not change this app, read credentials or send messages.
+
+## November 25 - Cloud delivery confirmed and scheduling enabled
+
+- The user explicitly authorized one late cloud test of their scheduled Test
+  post to the selected MK Donations group, then automatic scheduling only after
+  receipt confirmation. A temporary guarded runner checked the exact post,
+  sender, destination and payload before allowing a single claimed delivery.
+- VPS result: claimed 1, submitted 1, failed/held/deferred 0. The user confirmed
+  the image and Test Message arrived exactly once. Persisted evidence: one
+  delivery row, post sent, delivery submitted. No manual delivered-status write
+  or automatic replay was performed.
+- Restarted the private WhatsApp service once while dispatch was stopped; its
+  saved paired session returned to WORKING without re-pairing or a new message.
+  Enabled the continuous worker only after the user's receipt confirmation.
+- Worker polls complete successfully with no repeat test delivery. It uses the
+  unless-stopped restart policy. Set the private web pause flag to 0 and recreated
+  web so the pilot banner is removed. The laptop public app/tunnel remain off.
+- Connection UI now distinguishes primary Fetch groups, neutral Refresh status,
+  quiet Edit label, amber Reconnect and red outlined Disconnect, with icons and
+  44px controls. Approved groups have a green checked section above discovery;
+  unavailable groups use an explicit amber state. Confirmations/permissions are
+  preserved. Six isolated UI/layout checks and TypeScript pass.
+- Invitation pages already served the image to anonymous WhatsApp and Facebook
+  crawlers; the reported raw-address preview appears to be a retained client
+  preview. New invitations/replacements/bootstrap links use a public preview
+  version query while keeping the credential solely in the fragment. Public
+  page-specific Open Graph URLs preserve shared branding and avoid aliasing the
+  activation page to the homepage. Existing credentials are not revoked or
+  regenerated. No invitation is created or sent by this change.
+- Final combined web candidate: `6e30d52d3c862835`. `68b1a222b6a6dc70` was built
+  before the preview follow-up and was not activated. Compare the final action
+  manifest before cutover; keep the running worker/provider unchanged.
+- The final combined release is live. Production build/type/lint checks passed,
+  all 38 existing form actions match, and health passed after web-only cutover.
+  The running worker and provider identities were preserved. The scheduler is
+  healthy, has no restarts, and reports no repeat submission of the test.
+- Fresh activation/invitation URLs passed public HTML checks for both WhatsApp
+  and Facebook crawler user agents: branded image/title in the head, correct
+  versioned public route URL, no credentials/identities and noindex retained.
+  Actual client previews in previously sent messages may remain cached.
+
+## November 25 - Public sharing metadata and open-form deployment repair
+
+- Added 1200×630 public share cards using the approved Spark lockup, with the
+  actual Masjid logo/name on its known hostname and generic Popapost branding
+  for other tenants. Added PNG browser/Apple icons, absolute Open Graph/Twitter
+  metadata and a current product description. No authenticated data is queried
+  for metadata and no invitation token, email or content appears in previews.
+- Share release `7772b892d55bdee9` built and was published without restarting
+  WhatsApp. A WhatsApp-style anonymous crawler followed a protected link to
+  login and received the expected metadata in the HTML head. All image/icon
+  URLs returned public PNGs with the intended dimensions. This is a crawler
+  check; no WhatsApp message was sent to test an actual client preview.
+- The user then reported the Content form's unconfirmed-save error. Sanitized
+  server logs proved two rejected Server Action IDs, both from release
+  `94dc7634a323adb5`. No origin-validation, fetch or storage error was found in
+  those logs. The earlier share deployment had changed Next's action IDs while
+  the owner's form was open. This is a deployment compatibility incident.
+- Preserve the affected release's existing Next encryption key privately on the
+  VPS and supply it as a BuildKit secret in tunnel builds. Never print it, use a
+  public build variable or put it in an archive. The key is embedded only in the
+  server build as Next expects. Existing tenant/auth/RLS checks are unchanged.
+- Repair release `86fb18a49f7eca55` retains both previous features and changes
+  only build/deployment configuration. Verify identical action IDs/key against
+  the affected release before activation; retain the previous image for rollback.
+  The actual user's content is not submitted by the diagnostic.
+- Verification completed: all 38 action IDs and the private key match the
+  affected release. Production build/type/lint checks passed; the repair is
+  live and private health passes. WhatsApp's container identity/start time is
+  unchanged, and the delivery worker remains stopped. User asked to retry the
+  original form without refreshing; actual save receipt is pending that retry.
+- Hosted readiness observed: one working number, zero approved active groups and
+  zero scheduled posts. Dispatch remains stopped pending approved-group/test setup.
+
+## November 25 - Connection progress and status latency
+
+- Added immediate, accessible progress text and animated spinners for QR/code,
+  status refresh, startup and group fetching, including reassurance after six
+  seconds and recovery to enabled controls after failures. Reduced-motion users
+  receive the same text without the animation.
+- Status refresh returns a sanitized, authorization-checked observation and
+  updates its card directly. It no longer revalidates four routes or requests a
+  second full page refresh. Pairing polls wait for the preceding check; manual
+  refresh shares an in-flight status request instead of adding another.
+- QR/status authorization no longer fetches unused group-consent metadata.
+  Operations that require that metadata load it alongside the sender runtime.
+  Owner/tenant checks and the post-QR authorization check remain in place.
+- Eight isolated UI checks pass against the actual component with delayed fake
+  responses, including no overlapping polls, completion, retry and 320px layout.
+  TypeScript passes. No real pairing credentials, provider sends or database
+  fixture writes were used. Evidence: `tmp/connection-loading-proof` outside repo.
+- Web-only release `94dc7634a323adb5` changes exactly three application files;
+  production build/cutover verification is recorded in the VPS runbook below.
+  Worker and WhatsApp images/configuration are unchanged.
+
+## November 25 - Contabo web cutover verified
+
+- Verified SSH access with the dedicated restricted deployment key and strict
+  host checking. Installed signed official Docker/Compose/cloudflared packages.
+- Packaged the current dirty source as release `0518f58c3eda9cfc` with a verified
+  manifest/archive hash, excluding secrets/data/session files. Built web and
+  worker sequentially on the VPS; production compile/type/lint checks passed.
+- Web and private GOWS WAHA started with restart policies and persistent sessions.
+  Both recovered after a real VPS reboot. Only SSH is a public TCP listener;
+  web origin and tunnel metrics bind loopback, and WAHA publishes no host port.
+- Reused hosted Supabase and the existing worker-only credential; no accounts
+  recreated, schema/data exports, resets or migrations. Worker key validated
+  with a read-only tenant count, never included in web config or build args.
+- Stopped the laptop public connector, enabled the VPS tunnel service for the
+  existing domain, then stopped the old public web process. Public health and
+  login return 200; protected routes redirect unsigned requests. The existing
+  Developer login loaded Content and Schedule via an audited support session.
+- The hosted workspace has no paired phone. Worker remains stopped and the UI
+  pause banner remains enabled. No WhatsApp send or delivery-claim RPC ran.
+  Next: pair intended phone, approve a test group, authorize one scheduled test,
+  prove reconnect/unattended sending, and arrange protected off-server backup.
+- See [current VPS runbook](CONTABO_MIGRATION.md). Screenshot evidence is in
+  ignored `deploy/run/contabo-schedule-live.png`.
+
+## November 24 - Contabo purchased; migration prepared
+
+- User-provided confirmation shows EUR 8.55 paid and provisioning in progress.
+  The selected monthly US Central configuration excludes paid Auto Backup.
+  No server access, installation or public cutover has been performed.
+- Prepared a tunnel Compose override with loopback-only web, private GOWS WAHA,
+  persistent sessions and restart behavior. Dispatch remains opt-in and stopped.
+- Focused Compose rendering passed with placeholder-only env files: default
+  services exclude worker/Caddy, web binds 127.0.0.1:3045, WAHA publishes no
+  host port and retains sessions, and dispatch includes the restarting worker.
+  No containers were started and no broad application tests were rerun.
+- See [Contabo migration](CONTABO_MIGRATION.md) for release, access, cutover,
+  rollback and backup work. Existing hosted accounts/data are retained.
+
+## November 24 - Developer activated; Masjid Owner invitation ready
+
+- User completed their own Developer password activation and signed into the
+  public Developer console. The console visibly confirms the authorized account
+  has the global Developer role. No password was entered or read by the agent.
+- At the user's explicit request, selected Masjid Khadijah and Owner, entered the
+  supplied operations mailbox and created its activation link through the actual
+  Developer console. The UI confirmed readiness, then confirmed Copy link.
+- Owner Auth identity/invitation are reserved; Owner access is pending that
+  recipient choosing a password and activating. The link expires in seven days,
+  works once and is on the clipboard for the user to share privately. No email
+  or external message sent; no real Owner activation attempted by the agent.
+- The masked link remains in the retained Developer tab. No bearer token is
+  copied into this document, chat or screenshots. Screenshot evidence is in
+  ignored deploy/run/owner-invitation-ready.png. Dispatch remains paused.
+
+## November 24 - Manual activation and global Developer access
+
+This supersedes the earlier SMTP blocker: the user explicitly chose manually
+shared activation credentials, with the supplied personal email as Developer
+and operations mailbox as the Masjid Owner. Email matching alone is not treated
+as identity proof; the private single-use token is the activation credential.
+
+- Added a separate private Developer grant, a Developer console, one-hour scoped
+  support sessions with reasons, live RLS/write checks and actor-specific audit.
+  Developer data access requires entering support; no client impersonation or
+  password disclosure. New workspaces can be created with domain setup pending.
+- Owners/admins may invite admins. Developer may invite the initial Owner or
+  Admin. Ordinary admins cannot grant Owner/Developer, remove other admins or
+  manage phone connections. Public signup remains disabled.
+- Private activation links reserve a new Auth account, then let the recipient
+  confirm the invited identifier and choose a password. Existing accounts must
+  sign in with their current password; invitation links cannot reset it.
+- Broker runs in the existing Supabase Edge runtime; no privileged key added to
+  Next/browser. Link tokens are hashed, expire, single-use, revoked/replaced;
+  invalid domains, removed inviters and revoked Developer grants fail closed.
+  No mail service is involved. Password help now directs users to their owner
+  for identity-checked recovery instead of offering an unconfigured email send.
+- Four new hosted migrations bring the chain to 31. Seven delivery records and
+  six stored objects remain; zero scheduled posts, no public/private table without
+  RLS. The manage-access function is deployed and rejects anonymous create (401)
+  and invalid activation (400). No reset or test fixtures used on hosted data.
+- Focused real-local Auth/Postgres proof passed 33 boundaries, including first
+  Developer activation and Developer-to-Owner onboarding. Fixture cleanup is
+  complete. Two core authorization tests and TypeScript pass. Database lint has
+  one non-blocking unread-variable warning, no errors. No WhatsApp or SMTP calls.
+- Real Developer Auth account and invitation are now reserved using the operator
+  bootstrap. No password assigned, no email sent, and no platform privilege
+  granted before activation. Its secret link is held only in ignored
+  deploy/env/developer-activation.json. Never paste that credential into logs.
+- Production build passes. A browser check found same-tab hash navigation did
+  not consume a replacement activation link; the client now handles hashchange
+  and strips it before inspection, with stale-response protection. Final production
+  build passed and public web is restored. Hosted broker inspection confirms
+  the exact Developer invite is ready/new-account; the real browser displays
+  Activate your account / Popapost Developer with the expected email. It is
+  handed to the user for password entry; never enter a real password for them.
+  No Developer grant is active until that submission succeeds. The Owner account
+  still awaits an invitation from the signed-in Developer console. Screenshot
+  deploy/run/developer-activation-ready.png contains no token or password.
+  See [manual access details](MANUAL_ACCOUNT_ACCESS.md).
+- Current public checks pass: login/activation 200, unsigned developer/dashboard
+  navigation redirects to sign-in. Security-advisor notices for the new private
+  tables are intentional deny-all RLS; existing legacy public-definer/password
+  warnings are recorded in the manual-access document. No claimed clean global
+  security audit or production unattended-send proof.
+
+
+## November 24 - Sign-in-only access
+
+- User explicitly requires authorized accounts only and no public Create account.
+  Disabled hosted Supabase public signup. Read-only Auth settings verification
+  returned `disable_signup=true` and email confirmation still required. Anonymous
+  signup remains disabled. No existing users or memberships were changed.
+- Removed the browser signUp path and Create account controls from the shared
+  login/invitation form. Landing CTA is Sign in; password recovery stays available.
+  Invitation and Team copy now distinguish a team access link from an activated
+  login account. Both email addresses remain absent from hosted Auth as of the
+  preceding scoped account check; no invitations/accounts were created here.
+- Default local Supabase config also disables signup on its next Auth restart;
+  existing local preview Auth is not restarted just to change a fixture setting.
+  Create test users through the isolated operator/test helpers, not public signup.
+- Resend is not selected or required as a specific vendor. Account activation,
+  verified email ownership and password recovery still need an agreed delivery
+  method. Do not bypass verification or claim shared team links create accounts.
+- Final production build/type checking passed; public landing, login and health
+  return 200. Browser review confirms Sign in, password recovery and invitation-only
+  helper text with no Create account. Screenshot: ignored deploy/run/sign-in-only.png.
+- New-account onboarding is not complete: the current Team link flow can join
+  an existing verified account, while new accounts require controlled activation.
+  Do not reopen public signup to make that incomplete flow appear operational.
+
+## November 24 - Public laptop pilot, hosted schema and account email blocker
+
+This checkpoint supersedes earlier local-only and pending-approval notes below.
+
+- User explicitly approved the named Cloudflare tunnel and schema-only backup.
+  Created `popapost-masjid-khadijah`, routed only
+  `https://masjidkhadijah.popapost.com` to native Next on loopback 3045.
+  Cloudflare confirmed the route and proxied DNS record; connector is healthy
+  with four connections. Supabase and WAHA are not exposed by this route.
+- Approved public schema backup saved privately at
+  `deploy/backups/2026-11-24-public-schema.sql` (65,241 bytes). No table rows,
+  Auth data, media or full application export. Backup, env, token, tool and log
+  directories are excluded from Git/Docker builds.
+- Hosted project `pojsyndmkinrsgtfvyks` now has all 27 migrations. Seven legacy
+  delivery records and six storage objects preserved, zero queued posts, no
+  disabled publisher guards and no public table missing RLS. Brandmydrip and
+  EasyCampus projects were not changed.
+- CLI migration22 originally failed closed during metadata backfill because its
+  temporary deployment login differs from postgres. Corrected the unapplied
+  migration to suspend only the two publisher row guards under DDL lock during
+  backfill and re-enable them before commit. Local rollback proof
+  `supabase/tests/migration_backfill_guards.sql` passed before the hosted retry.
+  The complete retry succeeded; no runtime authorization guard was weakened.
+- Created a separate empty Masjid Khadijah org, slug `masjid-khadijah`, Toronto
+  timezone, approved Verdant branding and actual tenant logo. Its UUID is
+  `4a0a82c1-33d0-4926-8548-64631d8c9146`. Bound the approved hostname to that
+  organization; no legacy dev content, phone or group approvals were copied.
+- Public web uses hosted publishable credentials only. Privileged initial-account
+  setup credentials stay in a separate ignored operator-only env file. No
+  Supabase secret/service key is in the web process or image build.
+- Supabase Auth Site URL is the HTTPS masjid origin. Exact callback, reset and
+  invite redirects are configured without wildcard origins. Email confirmation
+  remains enabled. The signed-in dashboard confirms custom SMTP is OFF; the
+  default mailer restricts recipients to infrastructure-team addresses. Initial
+  owner/admin invitations and memberships are NOT complete. Asked which existing
+  sender service is available or whether to assess a free one; never bypass
+  verification or grant masjid admins infrastructure access to evade that limit.
+- Added real invitation callback completion for browser token fragments, trusted
+  public-origin redirects and approved next-route allowlisting. Found and fixed
+  loopback redirects in session middleware during the public HTTPS check. Final
+  production build passed and public web was restarted with dispatch paused.
+  Five bounded read-only HTTPS checks passed: login, health, protected dashboard
+  redirect, password invitation callback and rejection of an external next URL.
+  A fresh in-app browser tab also opens the public login and redirects protected
+  dashboard navigation correctly. The earlier failed tab retained its old
+  loopback error state. No passwords or invitation/session tokens logged.
+- Approved Spark mark/divider/tenant-badge header integrated, including the design
+  chat's latest 56px mobile refinement. Internal name and Library category now
+  live in a Team only panel; message and poster are separate. Save to library
+  and Save changes distinguish create/edit. WhatsApp-style example preview uses
+  official UI references, preserves image ratio and text line breaks, and never
+  implies real delivery status. Existing saved images render in editor/preview.
+- Mobile 390px visual/bounds check passes without horizontal overflow; no content
+  was saved for UI checking. The design chat owns its narrow media-picker update.
+  Its stable picker source is included in the successful final release build;
+  the design chat also reported all 10 isolated picker interaction checks
+  passed, including 320/390/1440px layouts, invalid images, replacement, removal,
+  preview fallback and disabled controls. A final layout-only picker change
+  limits long filenames to two lines and aligns the small-screen action row;
+  the affected 320px bounds/touch-target check also passed. No real uploads
+  or saves in those proofs.
+- Native Next and cloudflared run hidden from ignored `deploy/run` launch files.
+  No OS autostart service installed. The laptop must remain awake/online. A PID
+  is diagnostic only: verify executable/arguments before stopping/restarting.
+- Continuous dispatch remains OFF. No new WhatsApp messages, paid service
+  purchases, Git push or full data backup occurred. The public pilot is not
+  proof of unattended operation while the laptop is off.
+- [Cloudflare Containers comparison](CLOUDFLARE_CONTAINERS_COMPARISON.md) now keeps
+  Supabase Free in the total, confirms the new OVH VPS-1 2027 CA$7.30 monthly
+  catalog price and models Cloudflare's US$5 base plus provisioned-resource cost.
+  No paid plan enabled. OVH remains the simpler continuously connected pilot fit.
+
+## November 23 - Initial hosted Masjid account inputs
+
+- Owner supplied an operations mailbox and a personal administrator address.
+  Saved the exact addresses only in ignored
+  `deploy/env/masjid-khadijah-setup.env`; do not commit that file or copy the
+  addresses into public repository documentation.
+- Intended launch roles: operations mailbox as initial owner; supplied personal
+  address as administrator. Neither address currently has an Auth account in
+  hosted Popapost. Do not confuse local test sign-ins with hosted users or mark
+  either email verified through SQL.
+- Hosted project `pojsyndmkinrsgtfvyks` is active, still at the 17-migration
+  baseline with one legacy development organization and no queued posts. Its
+  seven existing delivery records and six storage objects must be preserved.
+  No memberships, accounts or invitations were created by this checkpoint.
+- Public domain setup is pending Cloudflare access. Prior Computer Use stopped
+  because its browser-URL policy check could not identify the current URL;
+  no tunnel or DNS record was created. User was asked to open the domain's
+  dashboard. No credentials have been requested in chat.
+- Continue the requested laptop-hosted pilot using managed Supabase for durable
+  accounts/content/schedules, a production web process behind a named tunnel,
+  and private WhatsApp/worker processes. Finish hosted migrations/backup and
+  verified-email onboarding before granting either address a role. Monthly
+  content/dates/times and destinations are still awaiting the owner's details.
+
+## November 23 - Content library, monthly planner and product identity
+
+- Content replaces the dashboard post list; Delivery history keeps existing posts.
+  Add/edit/archive programs, events and announcements, with text-only messages
+  or private JPEG/PNG posters up to 6 MB. Existing two posters are library items.
+- Month, Week and Agenda views; one reviewed batch selects content, a number,
+  its approved groups, multiple dates, up to three shared times per day, and
+  individual date overrides (including different weekend times).
+- Atomic batches snapshot content and sender, reject duplicate group/time slots,
+  retain request IDs for retries, validate Toronto DST, and support cancellation
+  of unprocessed occurrences without changing submitted history.
+- Popapost is the primary product identity; Masjid Khadijah is the secondary
+  workspace name/badge. Reusable organization appearance settings retain that
+  hierarchy. Default product green is used locally; no masjid-specific rebrand.
+- User explicitly requested a separate Figma logo-design chat, created as
+  `01a20bc7-e306-7bc1-b6b8-e7b477b825a9` in this project. Brief: one large square
+  and one small square conveying a sending message. Logo review remains there;
+  do not assume a candidate is approved or overwrite its assets.
+- Migrations 22–27 applied locally, without a database reset. Hosted pilot still
+  has the original 17 migrations. Native PNG asset preparation preserves format,
+  private storage, immutable paths, authorization and same-format retry identity.
+  Worker detects bytes and sends matching MIME/filename; text skips image reads.
+- Focused core checks: 16 passed; worker checks: 23 passed, using fake senders.
+  Rolled-back SQL proves library access, asset format retries, PNG snapshots,
+  batch idempotence, duplicate slots, cancellation and text dispatch fences.
+  The new PNG fixture initially changed an old aggregate assertion; narrowed
+  that assertion to its intended IDs and the full focused proof passed.
+- Browser proof: content creation, reviewed two-date batch in 2099, Toronto UTC
+  conversion, date-specific override, Month/Week, and mobile overflow passed.
+  Cancellation was checked separately after a test navigation race; passed.
+  Read-only images/branding/mobile checks passed. All future fixtures removed;
+  the two existing sent posts and two active senders were preserved.
+- Final production web and worker builds pass, including PNG, private previews
+  and hostname binding. No hosted changes,
+  purchases, new real sends or continuously running worker from this milestone.
+- User confirmed both prior real test posts worked. Provider acceptance remains
+  distinct from recipient receipt in application statuses. Local preview still
+  says automatic sending is paused. Target launch: November 24, subject to
+  [the concrete launch checklist](LAUNCH_NOVEMBER_24.md).
+
+
+## November 23 - Preview correction and domain release preparation
+
+- Owner reported broken Content images in the in-app browser. Replaced external
+  storage links with `/api/content/[contentId]/image`, which authorizes the
+  current publisher/org and streams validated JPEG/PNG bytes with private,
+  no-store caching. Library, editor and planner use the same-origin route.
+  Both original images now render in desktop/mobile screenshots. Posters stay
+  private. No signed media URL is exposed by Content DTOs.
+- PNG browser proof passes: actual form upload, immutable `.png` path, correct
+  private Storage MIME and exact original bytes. Its content/object/draft are
+  removed afterwards; no message or queue entry was created. A save-handler
+  reference error was corrected during the proof. Hidden lazy-loaded sidebar
+  images are excluded from visible-image checks.
+- Added explicit server-only `POPAPOST_TENANT_DOMAINS` hostname→org UUID registry.
+  Once configured, malformed/unknown hosts fail closed; current membership must
+  match the bound org in shared server context, middleware, layout and groups.
+  Tenant-host onboarding is invitation-only. Generic local development remains
+  available with the registry unset; hosted example config requires a real UUID.
+- Migration 27 adds domain-scoped invitation review/accept RPCs, preserving the
+  original email verification, expiry, idempotency and owner-removal boundaries.
+  Wrong-host invitations cannot grant membership through the tenant UI.
+- Focused hostname checks: 4 passed. Transactional scoped-invitation proof and
+  public/private schema lint pass. Production-mode temporary web server proved
+  member access, wrong-org denial (including forwarded-host spoof), unknown-host
+  denial, closed onboarding, authenticated image MIME/no-store, anonymous and
+  cross-org image denial. Temporary server stopped; no fixture data/provider
+  calls in that check. Web and PNG-capable worker production builds both pass.
+- Local 27 migrations only. Hosted project remains at 17; automatic sending OFF.
+  Hostname code is ready but must be configured/verified against the actual HTTPS
+  origin tomorrow. Real text/PNG round-trip, cloud/reboot/persistence, backups and
+  notification delivery remain launch checks; no OVH purchase or deployment yet.
+
+## November 23 - Second sender live submission verified
+
+- Owner scheduled a second Home Affairs test using sender label FFT as the next
+  step of the same test workflow. Checked that it was the only queued post,
+  bound to the second active/consented sender and its separately approved group,
+  already due, with no hold or prior attempts. Reviewed its JPEG and caption.
+- Ran one guarded invocation: exactly one provider send call, one submitted,
+  zero held/deferred/failed. Provider acceptance ID stored privately; second post
+  is sent. The original submitted post remains sent and was never replayed.
+- Transient provider identity comparison confirms two distinct WhatsApp accounts;
+  phone numbers/account IDs were not printed or persisted in app fields.
+- Both numbers now have live pairing/discovery/submission proof. Recipient
+  confirmation still belongs to the owner. Continuous sending remains OFF;
+  this does not yet prove unattended scheduling or cloud operation.
+
+## November 23 - First authorized live test submitted
+
+- The owner scheduled one JPEG/caption post to the approved Home Affairs test
+  group, then explicitly asked to check it and run the test. Authorization covers
+  that one saved post, not ongoing dispatch or other groups.
+- Reviewed the private JPEG visually (Ontario logo), caption, one sender and one
+  approved group, matching tenant/sender binding, due Toronto schedule, no hold,
+  and zero prior delivery attempts. Did not alter the saved content or time.
+- The first bounded local launcher stopped before claiming anything because of
+  its working-directory/path setup. Verified zero delivery attempts/dispatch
+  markers before correcting it. This was not a provider retry.
+- Ran the existing production dispatch pipeline once with batch size one and
+  additional guards for the reviewed sender, destination, caption and JPEG hash.
+  Readiness/group permission, claim fencing, send slot and final dispatch gate
+  passed. Exactly one provider send call; one submitted; zero held/deferred/failed
+  or reconciled-ambiguous. Provider message ID recorded privately. Parent post
+  status is sent. This proves provider acceptance, not recipient delivery.
+- Asked owner to check the test group for receipt. Continuous worker was never
+  started; no other sends, hosted changes, deployment or purchases occurred.
+  Keep the paired local preview for the owner's receipt confirmation.
+- One organization-scoped number has live pairing/discovery/submission proof.
+  A second real number, recipient receipt, unattended scheduling/cloud deployment
+  and owner notifications remain separate checks. Do not automatically repeat
+  the submitted test or reset its history.
+
+## November 23 - Test phone paired; label editing and discovery correction
+
+- Owner paired the dedicated test number; local DB observation and direct
+  provider status both confirm WORKING. No message sends are authorized.
+- Added **Label this number**, helper text, and owner-only **Edit label**.
+  Migration `20261124024416_rename_whatsapp_sender.sql` is applied locally
+  without resetting paired data (migration 20). Rename preserves every sender
+  field except its display label, rejects duplicate/stale labels, and leaves
+  pairing/groups/schedules intact. Focused rollback SQL and web type check pass.
+- The owner sees no groups despite confirmed group membership (test group name
+  supplied privately). Direct provider requests return HTTP 200 and empty lists,
+  including after one metadata refresh. This is not a disconnected phone.
+- Upstream `GroupEphemeralOnlyStorage.GetAllGroups` returns an empty array when
+  `storage.groups=false`; the previous privacy configuration blocks discovery.
+  Message history can remain disabled, but this engine needs private group
+  metadata storage for listing/permission checks. The owner explicitly approved private
+  group metadata caching. Added migration 21
+  `20261124025404_whatsapp_group_metadata_consent.sql`, recording owner, policy
+  version and acceptance time. Existing numbers have an explicit Enable group
+  discovery action; new pairings disclose and record the separate metadata policy.
+  Source: https://github.com/devlikeapro/gows-plus/blob/master/src/gows/storage_groups_ephemeral_only.go
+- Enabled group metadata for the consented local test session using PUT config,
+  retaining paired credentials. Provider returned WORKING; all conversation,
+  contact, chat, label and message-secret storage flags remain false. The actual
+  Popapost adapter discovered 119 groups, found the owner's specified test group,
+  and verified posting permission as allowed. No group names, JIDs, participant
+  IDs, QR values or secrets were printed in diagnostics.
+- Narrow verification: adapter suite 16 passed, web type check passed; the focused
+  label/consent SQL proof checks owner-only consent, policy version and retained
+  routing identity. No full browser suite or reset was run over paired data.
+- Do not run fixture browser tests or db reset over the paired preview. Keep
+  the delivery worker off. Existing hosted data and EasyCampus remain untouched.
+- Also requested for later UI work: shared tenant template with masjid name,
+  logo and colors loaded by subdomain; start with Masjid Khadijah.
+
+## November 23 - Multiple WhatsApp senders (local implementation)
+
+- Added migration `20261124010238_multiple_whatsapp_senders.sql` (migration 19).
+  Owner-created immutable sender generations, policy consent, CAS status updates,
+  per-number group approval, explicit sender routing and cleanup retries replace
+  the global/default session assumption. At most ten active numbers per org.
+- Added **WhatsApp numbers** owner controls and read-only admin status. Pairing
+  data is transient; discovery uses bounded actor/org/sender-scoped memory tokens
+  expiring after five minutes. No phone/account IDs are persisted by the app.
+- Create/Edit Post require a sender and filter groups to that number. Changing
+  sender clears selected groups. Database triggers reject mixed senders and
+  freeze the routing snapshot after materialization. Existing legacy schedules
+  are unbound and held for explicit review; no automatic backfill.
+- Worker probes due senders, verifies group membership/posting permissions before
+  dispatch, and uses the post's stored sender. Offline due work holds for review;
+  reconnect does not release it. Manual recovery retains the original sender;
+  replacement never reroutes old work. Submitted/ambiguous outcomes never retry.
+- Updated deployment pin to WAHA 2026.10.1. GOWS >=2026.8.1 is required because
+  upstream issue 2207 documented ineffective storage flags in earlier releases.
+  Runtime checks require all incoming storage disabled, no debug/webhooks and
+  ignored incoming event classes. Credentials remain in the private volume.
+- Focused core/adapter/worker checks passed (95 before the additional provider
+  version guard; adapter suite now 15). All 19 migrations reset; sender isolation,
+  reconnect races, no-fallback dispatch fencing, and Team SQL proofs passed.
+  Public/private schema lint is clean. Desktop connection browser proof passed.
+  Mobile connection browser proof and the web production build also passed.
+  Visually reviewed desktop/mobile screens; no overflow or browser exceptions.
+  Removed synthetic worker records in dependency order (history FKs are RESTRICT);
+  verified zero local organizations, Auth users and storage objects afterwards.
+- A mobile run encountered a temporary source encoding error during editing;
+  repaired UTF-8 and reran only that failed target. The first desktop run also
+  caught a test helper's label-based alternate-sender selection; fixed it to use
+  IDs. These are local proof issues, not claims of live WhatsApp verification.
+- Added an opt-in `dev:whatsapp-test` launcher and separate loopback-only
+  `popapost-whatsapp-test` Docker project. No worker starts. The owner has their
+  dedicated phone ready for manual pairing; no real send has been approved.
+- Real pairing preview now running at `http://127.0.0.1:3040/login` after the
+  owner confirmed their phone is ready. Its separate GOWS 2026.10.1 provider is
+  loopback-only on 55888; login returned HTTP 200. The delivery worker is OFF.
+  No accounts/numbers/groups have yet been paired or approved in this preview.
+  Do not run synthetic worker tests/reset its database after manual pairing.
+  The foreground launcher owns Next.js and the test WhatsApp container; stop
+  that launcher when the owner finishes, then stop only `popapost-local` for RAM.
+- Pending: real phone pairing/permission and storage behavior verification,
+  second real test number if available, owner notifications, final hostname/Auth
+  scoping, backup controls, and cloud deployment. A post with delivery snapshots
+  cannot move to a retired sender's replacement; review before creating new work.
+  Cancellation after materialization is not added here.
+- Hosted pilot remains unchanged on 17 migrations. No commit/push/deploy,
+  purchases, real WhatsApp sends, or EasyCampus changes occurred.
+
+## November 23 - Team access implemented and verified locally
+
+- Installed the frozen dependency baseline: all 80 existing tests and all five
+  package type checks passed before implementation.
+- Initialized `supabase/config.toml` for the isolated `popapost-local` stack on
+  ports 55630-55634. Replayed all 17 baseline migrations twice before adding
+  authorization changes. The minimal stack uses Database, Auth, REST, Storage,
+  and gateway only; no worker or real WAHA session is started by tests.
+- Added `20261124001431_owner_managed_team.sql` (UTC-generated filename).
+  Owners create/revoke seven-day, verified-email-bound administrator invitations
+  and remove administrators. Membership writes are RPC-only; owner access is
+  protected. Token hashes, explicit grants/RLS, audit records, retry handling,
+  and shared organization/user locks protect acceptance and revocation races.
+- Added `/dashboard/team` and `/invite`. Invitation secrets use URL fragments,
+  are removed from the address bar, and remain in browser memory. Owners copy
+  links themselves; no email provider or automated invitation sending is used.
+  Existing accounts can sign in; new accounts can sign up and confirm email.
+- Centralized owner/admin publishing privileges in core and database helpers.
+  Owners control team membership, organization settings, group discovery and
+  approval. Administrators can prepare/schedule/edit posts using approved groups.
+  Legacy member-authored posts do not grant publishing or media write authority.
+- Removed administrators lose database/server access with their existing JWT;
+  accepted invitation replay cannot restore access. Existing organizational
+  schedules and audit evidence are retained. In-flight authorized post writes
+  hold membership locks until completion, serializing them with removal.
+- Browser testing found and fixed two issues: random server-generated React keys
+  remounted Create Post after action revalidation, and same-page invitation
+  fragments did not rerun the initial effect. Draft identity now stays stable
+  until Create another; invitation navigation handles hash changes and stale
+  responses. Login and new Team controls meet 44px mobile touch targets.
+- Validation: 82 unit tests; all package type checks; full 18-migration local
+  reset; rollback-only SQL authorization/media/isolation/expiry/replay tests;
+  local public/private schema lint and security advisors with zero issues; successful web
+  production build. Desktop 1440px and mobile 390px browser tests pass, including
+  existing-account sign-in, new-account signup, scheduling a synthetic JPEG,
+  keyboard dialog behavior, existing-session removal, revoked-link handling,
+  and concurrent HTTP accept/revoke requests. No hydration/runtime errors.
+- Visually reviewed Team and invitation screens. Verified cleanup: zero local
+  organizations, memberships, posts, Auth users, invitations, or stored objects.
+  The temporary web process is stopped by the harness. Local test-stack memory
+  measured approximately 439 MiB, separate from other projects' containers.
+- Stopped only `popapost-local` with backups retained after verification, releasing
+  its runtime memory. Other projects' containers remain running. Use the local
+  runbook to resume; no development server is left on port 3040.
+- Hosted pilot remains on its original 17 migrations. No hosted data, DNS,
+  hosting subscription, real team account, or WhatsApp session was changed;
+  no external messages were sent. Code is uncommitted on
+  `codex/masjid-cloud-release`; existing preparation changes are preserved.
+- The owner confirmed a dedicated test number and small test group will be
+  available for later connection verification. This is availability, not an
+  approval of any particular message/send. Multiple-number routing, connection
+  replacement, privacy-minimizing discovery and holds/recovery now have a local
+  implementation above. Real pairing, hostname scoping and cloud deployment
+  remain next. See [local testing](LOCAL_DEVELOPMENT.md).
+
+### Durable development lessons
+
+Repository memory is not mounted in this environment; keep these lessons here.
+
+- The Windows sandbox blocked pnpm's self-managed-version symlink. Reviewed
+  dependency installation outside the sandbox succeeded with the lockfile intact.
+- Server-action revalidation can refresh the current RSC page even when another
+  path is invalidated. A new random React key resets a mounted form. Preserve the
+  submission identity in client state and reset only by explicit operator action.
+- Hash-only navigation does not remount a page. Consume `hashchange`, retain the
+  current router history state, and ignore stale invitation responses.
+- An RLS-denied update can affect zero rows rather than raise. Check persisted
+  state; use an owned legacy fixture when testing a write guard itself.
+- Popapost's shared Alert uses `tone`, not `variant`. Read the local primitive.
+- Next's route announcer also has `role=alert`. Scope browser assertions to the
+  feature's main region instead of assuming a globally unique alert.
+
+## November 23 - Free development before OVH launch
+
+- Owner prefers OVH and asked to defer paid hosting until changes are ready.
+  Recorded local development/testing first, retaining Supabase Free; order OVH
+  only for final cloud verification and launch deployment. No purchase is
+  authorized by this planning discussion.
+- Checked OVH ordering/billing documentation. A VPS subscription is paid when
+  ordered; an unpublished app does not postpone server billing until launch.
+- No services were ordered, started, or deployed and no messages were sent.
+
+## November 23 - Google VM versus OVH assessment
+
+- Owner confirmed Supabase Free remains in use and requested a direct VM
+  comparison. Clarified that both VMs keep WAHA running; start/reconnect/stop
+  concerned Cloud Run, not Compute Engine's free VM.
+- Rechecked OVH's public catalog: standard 4 GB model CA$7.30 monthly and 8 GB
+  model CA$13.70 monthly without commitment. Compared against Google's eligible
+  1 GB e2-micro VM plus approximately CA$5.24 monthly IPv4.
+- Recommended OVH's extra memory/CPU for the existing multi-container app and
+  future numbers/tenants, at about CA$2.06 additional base monthly cost. This is
+  a recommendation, not a purchased/benchmarked deployment or capacity promise.
+- Read-only extension inspection found neither `pg_cron` nor `pg_net` installed
+  on Popapost. Local VM scheduling or the existing worker requires no separate
+  Google scheduler. No extensions/jobs were created or modified.
+- Updated research and release scope. No application/runtime change or test was
+  needed for this documentation-only assessment; `git diff --check` passed.
+
+## November 23 - Lean budget correction and Google research
+
+- Owner rejected CA$60-90/month and asked for cheaper cron-oriented hosting,
+  including Google Cloud. Paid Supabase and operating add-ons are no longer
+  assumed for the pilot. Updated release scope and hosting research accordingly.
+- Verified eligible Google e2-micro compute/disk allowances and separately priced
+  IPv4: approximately CA$5.24 for 730 hours before other usage. Verified free
+  Cloud Scheduler allowance and modeled low-volume Cloud Run compute.
+- Found advertised RackNerd annual VPS prices equivalent to CA$3.35/month for
+  2.5 GB and CA$5.75/month for 4 GB; recorded annual upfront totals and the order
+  link's generic-page redirect. Availability is not confirmed.
+- Reconfirmed that the existing delivery worker has a bounded run-once entry;
+  persistent VPS cron is feasible without replacing the delivery state machine.
+  Scale-to-zero WAHA reconnect/persistence remains an unproven experiment.
+- No purchases, provisioning, deployments, database mutations, or sends occurred.
+
+## November 23 - Multiple numbers and commercial hosting research
+
+- Owner requested multiple connected numbers with sender selection per post and
+  future service for Rowdah Centre/other masjids. The release scope now supersedes
+  both the prior owner-only launch and single-sender restrictions.
+- Owner confirmed Vercel and Supabase are currently Free; Cloudflare is also
+  already used. Research compares reuse of these vendors with VPS, managed
+  containers, self-hosted database, and managed per-number WhatsApp providers.
+- Added `docs/WHATSAPP_HOSTING_COST_RESEARCH.md` with primary sources, public OVH
+  catalog term/currency verification, indicative CAD conversion, explicit
+  assumptions, resource guidance, and untested scaling arithmetic.
+- Verified current WAHA docs: former Plus features, including unlimited sessions,
+  are included free from 2026.6.1. This is documentation evidence; the pinned
+  image's multi-session behavior still needs staging proof.
+- Identified Supabase organization billing: a separate one-project Pro
+  organization starts around US$25; the existing organization with EasyCampus
+  and Popapost active on Micro would be roughly US$35 total. No transfer or
+  upgrade was performed.
+- The Stripe Directory lookup and required feedback attempt both returned
+  permission denied. Research used provider documentation/public price catalogs.
+- No runtime code, database rows, hosting plans, DNS, or WhatsApp sessions were
+  changed by this research. Hosting, multi-number routing, and commercial tenancy
+  remain unimplemented/unverified. No capacity is promised by the cost model.
+- Added executable research arithmetic at `docs/research/hosting-cost-model.mjs`.
+  Its one/two-project billing and included-credit checks pass; reproduced all
+  comparison/scaling totals. Node syntax, Markdown local-link checks, and
+  `git diff --check` passed. Application tests/build were not rerun because this
+  research changed requirements/documents and a standalone calculator only.
+
+## November 23 - Release scope and deployment preparation
+
+- Owner prioritized daily WhatsApp publishing, weekly/monthly planning, unattended
+  cloud operation, sender replacement, and adding/removing administrators before
+  fundraising integrations. Recorded scope and acceptance in
+  `docs/MASJID_KHADIJAH_CLOUD_RELEASE.md`.
+- Downloaded the existing GitHub `main` baseline `5ef3ca2` into a new checkout and
+  created local branch `codex/masjid-cloud-release`. No commit or push performed.
+- Completed the owner-authorized restoration of Popapost's existing Supabase
+  project and pause of Brandmydrip's project. Verified Popapost `ACTIVE_HEALTHY`
+  and Brandmydrip `INACTIVE`.
+- Hosted migration inventory matches all 17 tracked migrations. Exact read-only
+  counts found 1 organization, 1 membership, 115 channels, 6 posts, 7 destinations,
+  and 7 deliveries. All posts are `sent`, all deliveries `submitted`, and there
+  are zero overdue scheduled destinations. No persisted rows were changed.
+- Read-only Docker inventory found other project containers but no Popapost/WAHA
+  containers. No sender was started and no queued posts were changed.
+- Fixed Compose's WAHA topology to include outbound egress while keeping its API
+  unexposed. Added an explicit `dispatch` profile so initial infrastructure startup
+  does not create a sending worker. Updated deployment and recovery commands.
+- Connection/admin schema and UI, local migration reset proof, hosting selection,
+  DNS/TLS/Auth cutover, and end-to-end cloud sending remain outstanding.
+- Validation passed: default Compose normalizes to Caddy/WAHA/web without worker;
+  the explicit dispatch profile includes worker with `unless-stopped`; WAHA has
+  private plus non-internal egress networks and zero host-published ports.
+  Markdown link checks and `git diff --check` passed. No runtime services were
+  started; app tests/build were not rerun for this topology/documentation change.
+- Diagnostic lessons: restored-table row estimates returned zero even though
+  exact SQL counts found the pilot data; use exact aggregate queries for queue
+  decisions. Compose JSON represents bare network memberships as null values;
+  validate property presence rather than testing their values for null.
+
+The August implementation history below remains useful evidence of the existing
+code. Its owner-only product scope is superseded by the November release scope.
 
 ## Phase 1 Plan
 
@@ -17,7 +795,7 @@
 | 4E | Edit scheduled posts before delivery starts | Complete | Passed | Passed |
 | 5 | WhatsApp delivery orchestration and scheduling worker | Complete locally | Core/adapter/worker/web checks passed | Fake end-to-end and controlled real timing proof passed |
 | 6 | Schedule view and MVP launch | In progress | Schedule and production images pass | Local runtime passed; domain/VPS production proof blocked externally |
-| 7 | Owner-only self-service WhatsApp and outage safety | Planned and approved | Not started | Required before first production beta send |
+| 7 | Team foundation, self-service WhatsApp, and outage safety | Team verified locally; connection/safety work next | Team checks/build passed | Real connection/cloud proof remains required |
 
 ## Completed
 
@@ -551,8 +1329,8 @@
 ## Next Steps
 
 1. Complete Cloudflare account operations: enable auto-renewal and phishing-resistant MFA, store recovery codes, add a second recovery administrator, and record billing/renewal/recovery ownership.
-2. Start Docker Desktop, initialize tracked local Supabase configuration, and prove the complete ordered migration chain resets cleanly in an isolated local database. Never use the pilot project as the first target for new connection or authorization migrations.
-3. Implement Step 7C locally: owner-only connection/session records, policy acceptance, sanitized WAHA lifecycle APIs, opaque per-organization session routing, and focused authorization/privacy tests.
+2. Local configuration, baseline reset proof, and Team foundation are complete. Restart only `popapost-local` as needed; never use the pilot project as the first target for new migrations. Follow `docs/LOCAL_DEVELOPMENT.md`.
+3. Implement Step 7C locally: multiple owner-managed connections, versioned policy acceptance, sanitized WAHA lifecycle APIs, immutable per-post sender selection, and authorization/privacy tests. The owner has a dedicated test number/group available when the pairing screen is ready.
 4. Before HTTPS pairing, provision one cost-appropriate Docker-capable staging host, create the proxied `staging.popapost.com` DNS record, and deploy with dispatch disabled and separate Supabase data/secrets/volumes.
 5. Keep `app.popapost.com` without a DNS record until a production origin passes the staging gates.
 6. Implement Step 7D-7E: explicit group approval, then readiness/holds/cancellation/owner alerts.
@@ -566,9 +1344,10 @@
 	domain purchase and DNSSEC are complete. `staging.popapost.com` is allocated
 	to staging and `app.popapost.com` to production; DNS records wait for real
 	origins.
-- Collaboration scope: exactly one supported owner/operator per organization
-	for the MVP. Team management, invitations, backup admins, members, and the
-	five-capability model are deferred until pilot evidence requires delegation.
+- Collaboration scope: owner-managed administrators with separate accounts.
+  Team invitations/removal and publishing privileges are locally verified; the
+  migration is not yet hosted. Owners retain account/connection management.
+  General configurable roles and organization switching remain deferred.
 - MVP: WhatsApp group scheduling only.
 - Framework: Next.js App Router.
 - Monorepo: Turborepo with pnpm.

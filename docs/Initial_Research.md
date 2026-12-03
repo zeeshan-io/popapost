@@ -171,7 +171,7 @@ Group chat IDs use the form:
 
 Example:
 
-`12312312123133@g.us`
+`<example-group-id>@g.us`
 
 The numeric portion should be treated as an opaque identifier. It is not a phone number and should never be constructed from the group name.
 

@@ -1,4 +1,5 @@
 .git
+deploy/backups
 .github
 .agents
 .playwright-mcp
@@ -22,3 +23,9 @@ waha-state
 *.jpeg
 *.log
 docs
+# Local launcher state
+deploy/run/
+
+# Operator-only configuration and tools must never enter app images
+deploy/env
+deploy/tools

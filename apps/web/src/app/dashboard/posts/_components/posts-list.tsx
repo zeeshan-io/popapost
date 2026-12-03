@@ -86,6 +86,7 @@ export function PostsList({
                   <p className="mt-1 break-words text-sm text-muted-foreground">
                     {excerpt(post.caption)}
                   </p>
+                  <p className="mt-2 text-xs text-muted-foreground">Sender: {post.senderLabel ?? "Not recorded"}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     Created {formatInstant(post.createdAt, dateFormatter) ?? "at an unknown time"}
                   </p>

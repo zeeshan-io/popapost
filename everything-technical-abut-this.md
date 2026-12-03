@@ -1,5 +1,21 @@
 # Everything Technical About PopaPost
 
+> November 23 implementation checkpoint: `popapost-local` has tracked configuration
+> and a verified 18-migration chain. Owner-managed Team invitations/removal,
+> publishing privileges, RLS, and browser journeys are implemented locally; hosted
+> deployment still has the original 17 migrations. Read `docs/PROGRESS.md` and
+> `docs/LOCAL_DEVELOPMENT.md` before relying on the historical baseline below.
+
+> November 23, 2026: [Masjid cloud release scope](docs/MASJID_KHADIJAH_CLOUD_RELEASE.md)
+> is now authoritative for required behavior, including administrator support.
+> Compose now gives WAHA outbound egress while retaining a private API and keeps
+> the worker behind the explicit `dispatch` profile for initial startup. Connection
+> management, holds, admin UI/authorization, and cloud operation remain unimplemented
+> or unverified. The August implementation description below is historical context.
+> Multiple senders per organization and future paying tenants are now required.
+> Global-session routing is not suitable for that release. See
+> [hosting/cost research](docs/WHATSAPP_HOSTING_COST_RESEARCH.md); no deployment or multi-number proof exists yet.
+
 > Last updated: August 28, 2026
 > Audience: engineers and AI coding agents
 > Scope: verified implementation currently present in this repository
@@ -366,7 +382,7 @@ per organization and route every discovery/send/status operation through it.
 | Caddy | TCP 80/443 and UDP 443 | public | Caddy data/config volumes |
 | Web | none; exposed internally on 3000 | public + private | stateless |
 | Worker | none | private + egress | stateless |
-| WAHA | none; exposed internally on 3000 | private | persistent session volume |
+| WAHA | none; exposed internally on 3000 | private + egress | persistent session volume |
 
 The `private` network is internal. The worker bridges private WAHA access and
 outbound Supabase access. Caddy waits for the web health check. Container logs

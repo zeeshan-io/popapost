@@ -16,6 +16,18 @@ export interface ScheduleCalendarDay {
   isCurrentMonth: boolean;
 }
 
+export interface ScheduleWeekRange {
+  startDate:string;endDate:string;startInclusive:string;endExclusive:string;previousWeek:string;nextWeek:string;days:string[];
+}
+export function getScheduleWeekRange(value:string,timezone:string):ScheduleWeekRange|null {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+  try{
+    const day=Temporal.PlainDate.from(value),start=day.subtract({days:day.dayOfWeek%7}),end=start.add({days:7});
+    return {startDate:start.toString(),endDate:end.subtract({days:1}).toString(),startInclusive:start.toPlainDateTime().toZonedDateTime(timezone).toInstant().toString(),
+      endExclusive:end.toPlainDateTime().toZonedDateTime(timezone).toInstant().toString(),previousWeek:start.subtract({days:7}).toString(),nextWeek:end.toString(),days:Array.from({length:7},(_,i)=>start.add({days:i}).toString())};
+  }catch{return null;}
+}
+
 function formatMonth(month: Temporal.PlainYearMonth): string {
   return `${month.year.toString().padStart(4, "0")}-${month.month
     .toString()

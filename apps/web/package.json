@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "verify:team": "node scripts/verify-team.mjs team.spec.ts",
+    "verify:connections": "node scripts/verify-team.mjs connections.spec.ts",
+    "verify:local": "node scripts/verify-team.mjs",
+    "dev:whatsapp-test": "node scripts/dev-whatsapp-test.mjs"
   },
   "dependencies": {
     "@popapost/adapter-whatsapp": "workspace:^",
@@ -20,6 +24,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.56.1",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

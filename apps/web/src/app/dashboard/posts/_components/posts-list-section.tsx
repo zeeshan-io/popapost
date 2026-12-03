@@ -13,7 +13,7 @@ function pageHref(page: number, status: PostListPage["status"]): string {
   if (page > 1) parameters.set("page", String(page));
 
   const query = parameters.toString();
-  return query ? `/dashboard?${query}` : "/dashboard";
+  return query ? `/dashboard/history?${query}` : "/dashboard/history";
 }
 
 function EmptyPosts({ filtered }: { filtered: boolean }) {
@@ -32,7 +32,7 @@ function EmptyPosts({ filtered }: { filtered: boolean }) {
             : "Add a JPEG, write the WhatsApp caption, choose publishing groups, and schedule it."}
         </p>
         <Link
-          href={filtered ? "/dashboard" : "/dashboard/posts/new"}
+          href={filtered ? "/dashboard/history" : "/dashboard/content/new"}
           className={buttonVariants({ className: "mt-4 min-h-11 sm:min-h-9" })}
         >
           {filtered ? "View all posts" : "Create post"}
@@ -114,7 +114,7 @@ export async function PostsListSection({
           <p className="mt-1">Refresh the page or return to the full Posts list.</p>
         </Alert>
         <Link
-          href="/dashboard"
+          href="/dashboard/history"
           className={buttonVariants({
             variant: "secondary",
             className: "mt-3 min-h-11 sm:min-h-9",

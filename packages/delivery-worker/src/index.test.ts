@@ -28,12 +28,56 @@ function createStore(): DeliveryStore {
     reserveSendSlot: vi.fn().mockResolvedValue({ reserved: true }),
     deferClaim: vi.fn().mockResolvedValue(true),
     beginDispatch: vi.fn().mockResolvedValue(true),
+    hold: vi.fn().mockResolvedValue(true),
     recordSubmitted: vi.fn().mockResolvedValue(true),
     recordFailure: vi.fn().mockResolvedValue(true),
   };
 }
 
 describe("dispatchDeliveries", () => {
+  it("accepts native PNG posters through the same fenced dispatch pipeline",async()=>{
+    const deliveries=createStore();
+    const png=Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6WQAAAAASUVORK5CYII=","base64"));
+    const whatsapp={verify:vi.fn().mockResolvedValue("ready"),sendImage:vi.fn().mockResolvedValue({messageId:"synthetic-png"})};
+    const result=await dispatchDeliveries({deliveries,media:{download:vi.fn().mockResolvedValue(png)},whatsapp});
+    expect(result.submitted).toBe(1);expect(deliveries.beginDispatch).toHaveBeenCalledOnce();expect(whatsapp.sendImage).toHaveBeenCalledWith(expect.objectContaining({imageBytes:png}));
+  });
+
+  it("sends text through the same readiness and dispatch fences without downloading media",async()=>{
+    const deliveries=createStore();deliveries.claim=vi.fn().mockResolvedValue([{...delivery,messageKind:"text",imagePath:""}]);
+    const media={download:vi.fn()},events:string[]=[];
+    deliveries.beginDispatch=vi.fn().mockImplementation(async()=>{events.push("dispatch-gate");return true;});
+    const whatsapp={verify:vi.fn().mockImplementation(async()=>{events.push("verify");return "ready";}),sendImage:vi.fn(),sendText:vi.fn().mockImplementation(async()=>{events.push("send-text");return {messageId:"synthetic-text"};})};
+    const result=await dispatchDeliveries({deliveries,media,whatsapp});
+    expect(result.submitted).toBe(1);expect(media.download).not.toHaveBeenCalled();expect(whatsapp.sendImage).not.toHaveBeenCalled();expect(events).toEqual(["verify","dispatch-gate","send-text"]);
+  });
+  it("holds a text message when its group permission is unavailable",async()=>{
+    const deliveries=createStore();deliveries.claim=vi.fn().mockResolvedValue([{...delivery,messageKind:"text",imagePath:""}]);
+    const whatsapp={verify:vi.fn().mockResolvedValue("destination_unverified"),sendImage:vi.fn(),sendText:vi.fn()};
+    const result=await dispatchDeliveries({deliveries,media:{download:vi.fn()},whatsapp});
+    expect(result.held).toBe(1);expect(whatsapp.sendText).not.toHaveBeenCalled();expect(deliveries.beginDispatch).not.toHaveBeenCalled();
+  });
+  it("holds a disconnected sender before dispatch and never tries another number",async()=>{
+    const deliveries=createStore();
+    const whatsapp={verify:vi.fn().mockResolvedValue("connection_unavailable"),sendImage:vi.fn()};
+    const result=await dispatchDeliveries({deliveries,media:{download:vi.fn().mockResolvedValue(jpeg)},whatsapp});
+    expect(result.held).toBe(1);
+    expect(deliveries.hold).toHaveBeenCalledWith(delivery.deliveryId,delivery.claimToken,"connection_unavailable");
+    expect(deliveries.beginDispatch).not.toHaveBeenCalled();expect(whatsapp.sendImage).not.toHaveBeenCalled();
+  });
+  it("holds a failed destination check without making a provider send",async()=>{
+    const deliveries=createStore();const whatsapp={verify:vi.fn().mockResolvedValue("destination_unavailable"),sendImage:vi.fn()};
+    await dispatchDeliveries({deliveries,media:{download:vi.fn().mockResolvedValue(jpeg)},whatsapp});
+    expect(deliveries.hold).toHaveBeenCalledWith(delivery.deliveryId,delivery.claimToken,"destination_unavailable");
+    expect(whatsapp.sendImage).not.toHaveBeenCalled();
+  });
+  it("holds a retired sender when the final database gate rejects dispatch",async()=>{
+    const deliveries=createStore();deliveries.beginDispatch=vi.fn().mockResolvedValue(false);
+    const whatsapp={verify:vi.fn().mockResolvedValue("ready"),sendImage:vi.fn()};
+    const result=await dispatchDeliveries({deliveries,media:{download:vi.fn().mockResolvedValue(jpeg)},whatsapp});
+    expect(result.held).toBe(1);expect(whatsapp.sendImage).not.toHaveBeenCalled();
+    expect(deliveries.hold).toHaveBeenCalledWith(delivery.deliveryId,delivery.claimToken,"sender_changed");
+  });
   it("submits one valid claimed delivery", async () => {
     const deliveries = createStore();
     const events: string[] = [];
@@ -46,7 +90,7 @@ describe("dispatchDeliveries", () => {
       return true;
     });
     const whatsapp = {
-      sendImage: vi.fn().mockImplementation(async () => {
+      verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn().mockImplementation(async () => {
         events.push("send");
         return { messageId: "message-id" };
       }),
@@ -62,6 +106,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 0,
       reconciledAmbiguous: 0,
       claimed: 1,
+      held: 0,
       deferred: 0,
       submitted: 1,
       failed: 0,
@@ -77,7 +122,7 @@ describe("dispatchDeliveries", () => {
 
   it("records a media download error as retryable before dispatch", async () => {
     const deliveries = createStore();
-    const whatsapp = { sendImage: vi.fn() };
+    const whatsapp = { verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn() };
 
     const result = await dispatchDeliveries({
       deliveries,
@@ -89,6 +134,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 0,
       reconciledAmbiguous: 0,
       claimed: 1,
+      held: 0,
       deferred: 0,
       submitted: 0,
       failed: 1,
@@ -105,7 +151,7 @@ describe("dispatchDeliveries", () => {
 
   it("records invalid JPEG bytes as terminal before dispatch", async () => {
     const deliveries = createStore();
-    const whatsapp = { sendImage: vi.fn() };
+    const whatsapp = { verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn() };
 
     const result = await dispatchDeliveries({
       deliveries,
@@ -117,6 +163,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 0,
       reconciledAmbiguous: 0,
       claimed: 1,
+      held: 0,
       deferred: 0,
       submitted: 0,
       failed: 1,
@@ -137,7 +184,7 @@ describe("dispatchDeliveries", () => {
       deliveries,
       media: { download: vi.fn().mockResolvedValue(jpeg) },
       whatsapp: {
-        sendImage: vi.fn().mockRejectedValue(new Error("provider details")),
+        verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn().mockRejectedValue(new Error("provider details")),
       },
     });
 
@@ -145,6 +192,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 0,
       reconciledAmbiguous: 0,
       claimed: 1,
+      held: 0,
       deferred: 0,
       submitted: 0,
       failed: 1,
@@ -163,7 +211,7 @@ describe("dispatchDeliveries", () => {
       reserved: false,
       retryAt: "2026-07-28T12:30:00.000Z",
     });
-    const whatsapp = { sendImage: vi.fn() };
+    const whatsapp = { verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn() };
 
     const result = await dispatchDeliveries({
       deliveries,
@@ -175,6 +223,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 0,
       reconciledAmbiguous: 0,
       claimed: 1,
+      held: 0,
       deferred: 1,
       submitted: 0,
       failed: 0,
@@ -196,7 +245,7 @@ describe("dispatchDeliveries", () => {
       dispatchDeliveries({
         deliveries,
         media: { download: vi.fn().mockRejectedValue(new Error("private")) },
-        whatsapp: { sendImage: vi.fn() },
+        whatsapp: { verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn() },
       })
     ).rejects.toThrow("claim_lost_while_recording_outcome");
   });
@@ -216,7 +265,7 @@ describe("dispatchDeliveries", () => {
     const result = await dispatchDeliveries({
       deliveries,
       media: { download: vi.fn() },
-      whatsapp: { sendImage: vi.fn() },
+      whatsapp: { verify: vi.fn().mockResolvedValue("ready"), sendImage: vi.fn() },
     });
 
     expect(events).toEqual(["reconcile", "claim"]);
@@ -224,6 +273,7 @@ describe("dispatchDeliveries", () => {
       reconciledRetry: 1,
       reconciledAmbiguous: 2,
       claimed: 0,
+      held: 0,
       deferred: 0,
       submitted: 0,
       failed: 0,

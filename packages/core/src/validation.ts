@@ -30,6 +30,11 @@ export function toLocalDateTimeInputValue(
   }
 }
 
+export function toScheduledInstant(local: string, timezone: string): string | null {
+  try { return Temporal.PlainDateTime.from(local).toZonedDateTime(timezone, { disambiguation: "reject" }).toInstant().toString(); }
+  catch { return null; }
+}
+
 export function validatePublication(
   input: PublicationInput,
   now: string = Temporal.Now.instant().toString()
@@ -110,4 +115,15 @@ export function hasJpegSignature(bytes: Uint8Array): boolean {
     bytes[bytes.length - 2] === 0xff &&
     bytes[bytes.length - 1] === 0xd9
   );
+}
+
+/** Detect supported poster bytes rather than trusting the file name or browser MIME. */
+export function detectPostImageMimeType(bytes: Uint8Array): "image/jpeg" | "image/png" | null {
+  if (hasJpegSignature(bytes)) return "image/jpeg";
+  const signature = [137,80,78,71,13,10,26,10];
+  const iend = [0,0,0,0,73,69,78,68,174,66,96,130];
+  if (bytes.length >= 57 && signature.every((value,index)=>bytes[index]===value)
+    && [0,0,0,13,73,72,68,82].every((value,index)=>bytes[8+index]===value)
+    && iend.every((value,index)=>bytes[bytes.length-12+index]===value)) return "image/png";
+  return null;
 }

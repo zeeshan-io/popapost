@@ -1,0 +1,6 @@
+import Image from "next/image";
+import type {OrganizationBranding} from "@/lib/branding";
+/** User-selected Figma header: product mark, divider, static tenant badge. */
+export function WorkspaceIdentity({branding}:{branding:OrganizationBranding}){
+ return <span className="flex h-11 w-[193px] md:h-[52px] md:w-52 shrink-0 items-center gap-2"><Image src={`/branding/popapost/popapost-mark-${branding.accent==="emerald"?"emerald":"verdant"}.svg`} alt="Popapost" width={28} height={28} unoptimized priority className="size-6 shrink-0 md:size-7"/><span className="h-6 w-px md:h-7 shrink-0 bg-border" aria-hidden="true"/><span className="flex h-10 w-[152px] md:h-[52px] md:w-[163px] shrink-0 items-center gap-2 rounded-md border bg-background px-2"><span className="relative flex size-5 md:size-6 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-card text-[10px] font-semibold text-primary">{branding.logoUrl?<Image src={branding.logoUrl} alt="" fill unoptimized className="object-contain"/>:branding.displayName.split(/\s+/).slice(0,2).map(word=>word[0]).join("")}</span><span className="min-w-0" title={branding.displayName}><span className="block truncate text-xs font-medium leading-4">{branding.displayName}</span><span className="mt-0.5 block text-[10px] leading-3 text-muted-foreground">Publishing workspace</span></span></span></span>;
+}

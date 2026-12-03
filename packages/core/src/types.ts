@@ -15,7 +15,7 @@ export interface Membership {
   role: MembershipRole;
 }
 
-export type MembershipRole = "owner" | "admin" | "member";
+export type MembershipRole = "owner" | "admin" | "member" | "developer";
 
 export type ChannelPlatform = "whatsapp" | "instagram" | "facebook" | "website";
 

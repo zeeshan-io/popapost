@@ -1,6 +1,7 @@
 import { Alert, buttonVariants } from "@popapost/ui";
 import Link from "next/link";
 import type { ListScheduleResult } from "@/lib/schedule/list-schedule";
+import { ScheduleWeek } from "./schedule-week";
 import { ScheduleAgenda } from "./schedule-agenda";
 import { ScheduleCalendar } from "./schedule-calendar";
 import { ScheduleControls, type ScheduleView } from "./schedule-controls";
@@ -56,7 +57,7 @@ export function ScheduleSection({
           Counts ending in + are incomplete.
         </div>
       ) : null}
-      {view === "calendar" ? (
+      {view === "week" ? <ScheduleWeek agenda={agenda} selectedDay={selectedDay}/> : view === "calendar" ? (
         <ScheduleCalendar
           agenda={agenda}
           selectedDay={selectedDay}
@@ -71,13 +72,13 @@ export function ScheduleSection({
             </p>
             <h2 className="mt-2 text-base font-semibold">Nothing is scheduled here</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Create a post or use the month controls to review another part of the schedule.
+              Plan content or use the month controls to review another part of the schedule.
             </p>
             <Link
-              href="/dashboard/posts/new"
+              href="/dashboard/content/new"
               className={buttonVariants({ className: "mt-4 min-h-11 sm:min-h-9" })}
             >
-              Create post
+              Add content
             </Link>
           </div>
         </section>

@@ -1,0 +1,12 @@
+import {describe,it,expect} from "vitest";
+import {validateBulkSchedule,validateContent,type BulkScheduleInput} from "./content";
+import {getScheduleWeekRange} from "./schedule";
+const base:BulkScheduleInput={requestId:"83000000-0000-4000-8000-000000000001",contentId:"63000000-0000-4000-8000-000000000001",contentVersion:"2026-11-23T12:00:00Z",senderId:"73000000-0000-4000-8000-000000000001",channelIds:["43000000-0000-4000-8000-000000000001"],slots:[{date:"2027-01-08",time:"18:30"},{date:"2027-01-01",time:"09:00"}]};
+describe("reviewed content schedules",()=>{
+ it("normalizes explicit Toronto times and preserves the selected sender",()=>{const result=validateBulkSchedule(base,"America/Toronto","2026-11-23T12:00:00Z");expect(result.success).toBe(true);if(result.success){expect(result.value.instants).toEqual(["2027-01-01T14:00:00Z","2027-01-08T23:30:00Z"]);expect(result.value.senderId).toBe(base.senderId);}});
+ it("rejects skipped/repeated daylight-saving times rather than moving a send",()=>{for(const slot of [{date:"2027-03-14",time:"02:30"},{date:"2027-11-07",time:"01:30"}]){expect(validateBulkSchedule({...base,slots:[slot]},"America/Toronto","2026-11-23T12:00:00Z").success).toBe(false);}});
+ it("rejects duplicate and past occurrences",()=>{expect(validateBulkSchedule({...base,slots:[base.slots[0],base.slots[0]]},"America/Toronto").success).toBe(false);expect(validateBulkSchedule({...base,slots:[{date:"2020-01-01",time:"09:00"}]},"America/Toronto").success).toBe(false);});
+ it("requires distinct groups and bounds the reviewed batch",()=>{expect(validateBulkSchedule({...base,channelIds:[base.channelIds[0],base.channelIds[0]]},"America/Toronto").success).toBe(false);expect(validateBulkSchedule({...base,slots:Array.from({length:94},()=>base.slots[0])},"America/Toronto").success).toBe(false);});
+ it("accepts content without imposing a sender or date",()=>{expect(validateContent({title:"Weekly program",caption:"A community update",category:"program"})).toMatchObject({success:true});expect(validateContent({title:"",caption:"",category:"unknown"}).success).toBe(false);});
+ it("includes every day when a week crosses a month and DST boundary",()=>{const range=getScheduleWeekRange("2027-03-14","America/Toronto");expect(range?.days).toHaveLength(7);expect(range?.startInclusive).toBe("2027-03-14T05:00:00Z");expect(range?.endExclusive).toBe("2027-03-21T04:00:00Z");expect(getScheduleWeekRange("2027-01-01","America/Toronto")?.startDate).toBe("2026-12-27");});
+});

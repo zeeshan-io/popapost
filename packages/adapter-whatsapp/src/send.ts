@@ -5,6 +5,7 @@ export interface SendImagePayload {
   imageBase64: string;
   caption: string;
   filename?: string;
+  mimeType?: "image/jpeg" | "image/png";
 }
 
 export interface SendImageResult {
@@ -21,8 +22,17 @@ export class InvalidWahaResponseError extends Error {
   }
 }
 
+export async function sendText(client:WahaClient,payload:{chatId:string;text:string}):Promise<SendImageResult> {
+  const response=await client.request<{id?:unknown}>("POST","/api/sendText",{
+    session:client.sessionName,chatId:payload.chatId,text:payload.text,linkPreview:false,
+  });
+  const messageId=typeof response?.id==="string"?response.id.trim():"";
+  if(!messageId)throw new InvalidWahaResponseError();
+  return {messageId,timestamp:new Date().toISOString()};
+}
+
 /**
- * Send a JPEG image with caption to a WhatsApp group.
+ * Send a JPEG or PNG image with caption to a WhatsApp group.
  * Returns the provider message ID for delivery tracking.
  */
 export async function sendImage(
@@ -33,8 +43,8 @@ export async function sendImage(
     session: client.sessionName,
     chatId: payload.chatId,
     file: {
-      mimetype: "image/jpeg",
-      filename: payload.filename ?? "image.jpg",
+      mimetype: payload.mimeType ?? "image/jpeg",
+      filename: payload.filename ?? (payload.mimeType === "image/png" ? "image.png" : "image.jpg"),
       data: payload.imageBase64,
     },
     caption: payload.caption,

@@ -1,6 +1,7 @@
 import {
   POST_IMAGE_MAX_BYTES,
-  hasJpegSignature,
+  POST_CAPTION_MAX_LENGTH,
+  detectPostImageMimeType,
   type DeliveryFailureClass,
 } from "@popapost/core";
 
@@ -13,6 +14,7 @@ export interface ClaimedDelivery {
   providerDestination: string;
   caption: string;
   imagePath: string;
+  messageKind?: "image" | "text";
   attemptCount: number;
 }
 
@@ -32,6 +34,7 @@ export interface DeliveryStore {
     retryAt: string
   ): Promise<boolean>;
   beginDispatch(deliveryId: string, claimToken: string): Promise<boolean>;
+  hold(deliveryId: string, claimToken: string, reason: string): Promise<boolean>;
   recordSubmitted(
     deliveryId: string,
     claimToken: string,
@@ -50,6 +53,8 @@ export interface PrivateMediaStore {
 }
 
 export interface WhatsAppSender {
+  sendText?(input:{sessionRef:string;destination:string;text:string}):Promise<{messageId:string}>;
+  verify(input: { sessionRef: string; destination: string }): Promise<"ready" | "connection_unavailable" | "destination_unavailable" | "destination_unverified">;
   sendImage(input: {
     sessionRef: string;
     destination: string;
@@ -68,6 +73,7 @@ export interface DeliveryWorkerSummary {
   reconciledRetry: number;
   reconciledAmbiguous: number;
   claimed: number;
+  held: number;
   deferred: number;
   submitted: number;
   failed: number;
@@ -93,15 +99,21 @@ export async function dispatchDeliveries(
     reconciledRetry: reconciled.retryScheduled,
     reconciledAmbiguous: reconciled.ambiguousFailed,
     claimed: claimed.length,
+    held: 0,
     deferred: 0,
     submitted: 0,
     failed: 0,
   };
 
   for (const delivery of claimed) {
-    let imageBytes: Uint8Array;
+    const textOnly=delivery.messageKind==="text";
+    let imageBytes: Uint8Array=new Uint8Array();
 
-    try {
+    if(textOnly&&(!dependencies.whatsapp.sendText||!delivery.caption.trim()||delivery.caption.length>POST_CAPTION_MAX_LENGTH)){
+      await recordFailure(dependencies.deliveries,delivery,"terminal_pre_submit","invalid_text_payload");summary.failed+=1;continue;
+    }
+
+    if(!textOnly)try {
       imageBytes = await dependencies.media.download(
         delivery.orgId,
         delivery.imagePath
@@ -118,9 +130,9 @@ export async function dispatchDeliveries(
     }
 
     if (
-      imageBytes.byteLength === 0 ||
+      !textOnly && (imageBytes.byteLength === 0 ||
       imageBytes.byteLength > POST_IMAGE_MAX_BYTES ||
-      !hasJpegSignature(imageBytes)
+      !detectPostImageMimeType(imageBytes))
     ) {
       await recordFailure(
         dependencies.deliveries,
@@ -129,6 +141,15 @@ export async function dispatchDeliveries(
         "invalid_media"
       );
       summary.failed += 1;
+      continue;
+    }
+
+    let readiness: Awaited<ReturnType<WhatsAppSender["verify"]>>;
+    try { readiness = await dependencies.whatsapp.verify({ sessionRef: delivery.providerSessionRef, destination: delivery.providerDestination }); }
+    catch { readiness = "connection_unavailable"; }
+    if (readiness !== "ready") {
+      if (!await dependencies.deliveries.hold(delivery.deliveryId, delivery.claimToken, readiness)) throw new WorkerOutcomeError("claim_lost_while_holding");
+      summary.held += 1;
       continue;
     }
 
@@ -158,11 +179,15 @@ export async function dispatchDeliveries(
     );
 
     if (!dispatchStarted) {
+      if (await dependencies.deliveries.hold(delivery.deliveryId, delivery.claimToken, "sender_changed")) {
+        summary.held += 1;
+        continue;
+      }
       throw new WorkerOutcomeError("claim_lost_before_dispatch");
     }
 
     try {
-      const result = await dependencies.whatsapp.sendImage({
+      const result = textOnly?await dependencies.whatsapp.sendText!({sessionRef:delivery.providerSessionRef,destination:delivery.providerDestination,text:delivery.caption}):await dependencies.whatsapp.sendImage({
         sessionRef: delivery.providerSessionRef,
         destination: delivery.providerDestination,
         caption: delivery.caption,

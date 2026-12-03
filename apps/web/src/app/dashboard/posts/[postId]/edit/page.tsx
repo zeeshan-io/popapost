@@ -65,7 +65,7 @@ export default async function EditScheduledPostPage({
         </section>
       ) : (
         <EditPostForm
-          key={`${result.data.postId}-${result.data.expectedUpdatedAt}`}
+          key={result.data.postId}
           postId={result.data.postId}
           editKey={crypto.randomUUID()}
           expectedUpdatedAt={result.data.expectedUpdatedAt}
@@ -76,6 +76,8 @@ export default async function EditScheduledPostPage({
           unavailableDestinationCount={result.data.unavailableDestinationCount}
           timezone={result.data.timezone}
           channels={result.data.channels}
+          senders={result.data.senders}
+          initialSenderId={result.data.senderId}
         />
       )}
     </div>

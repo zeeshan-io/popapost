@@ -2,6 +2,13 @@
  * WAHA HTTP Client — thin wrapper for the WAHA REST API.
  * Handles authentication and base URL configuration.
  */
+export class WahaHttpError extends Error {
+  constructor(readonly status: number) {
+    super("whatsapp_request_failed");
+    this.name = "WahaHttpError";
+  }
+}
+
 export class WahaClient {
   private baseUrl: string;
   private apiKey: string;
@@ -40,16 +47,21 @@ export class WahaClient {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
+      cache: "no-store",
       signal: AbortSignal.timeout(this.requestTimeoutMs),
       body: body ? JSON.stringify(body) : undefined,
     });
 
     if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`WAHA ${method} ${path} failed (${response.status}): ${text}`);
+      // Paths, bodies and response text can contain phone IDs or credentials.
+      await response.body?.cancel();
+      throw new WahaHttpError(response.status);
     }
-
-    return response.json() as Promise<T>;
+    if (response.status === 204 || response.headers.get("content-length") === "0") return undefined as T;
+    const text = await response.text();
+    if (!text) return undefined as T;
+    try { return JSON.parse(text) as T; }
+    catch { throw new Error("invalid_whatsapp_response"); }
   }
 
   get sessionName() {

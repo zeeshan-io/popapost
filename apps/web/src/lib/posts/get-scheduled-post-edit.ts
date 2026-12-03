@@ -1,4 +1,4 @@
-import { toLocalDateTimeInputValue } from "@popapost/core";
+import { organizationCapabilities, toLocalDateTimeInputValue, type WhatsAppSenderOption } from "@popapost/core";
 import { getCurrentPostContext } from "./context";
 import type { PublishingChannelOption } from "./types";
 
@@ -8,6 +8,7 @@ interface ScheduledPostRow {
   caption: string | null;
   status: string;
   created_by: string;
+  sender_id: string | null;
   updated_at: string;
 }
 
@@ -27,6 +28,8 @@ export interface ScheduledPostEditData {
   channels: PublishingChannelOption[];
   unavailableDestinationCount: number;
   timezone: string;
+  senderId: string;
+  senders: WhatsAppSenderOption[];
 }
 
 export type GetScheduledPostEditResult =
@@ -42,7 +45,7 @@ export async function getScheduledPostEdit(
   const { context, supabase } = current;
   const { data: postData, error: postError } = await supabase
     .from("posts")
-    .select("id, title, caption, status, created_by, updated_at")
+    .select("id, title, caption, status, created_by, updated_at, sender_id")
     .eq("id", postId)
     .eq("org_id", context.orgId)
     .maybeSingle();
@@ -53,10 +56,7 @@ export async function getScheduledPostEdit(
     return { success: false, error: "The scheduled post could not be found." };
   }
 
-  const canEdit =
-    post.created_by === context.userId ||
-    context.role === "owner" ||
-    context.role === "admin";
+  const canEdit = organizationCapabilities(context.role).canPublish;
   if (!canEdit || post.status !== "scheduled") {
     return { success: false, error: "This post is not available for editing." };
   }
@@ -80,7 +80,7 @@ export async function getScheduledPostEdit(
     await Promise.all([
       supabase
         .from("channels")
-        .select("id, name, metadata")
+        .select("id, name, metadata, sender_id")
         .eq("org_id", context.orgId)
         .eq("platform", "whatsapp")
         .eq("is_active", true)
@@ -127,8 +127,14 @@ export async function getScheduledPostEdit(
     return { success: false, error: "The current schedule could not be loaded." };
   }
 
-  const channels: PublishingChannelOption[] = (channelData ?? []).map((channel) => ({
+  const senderResult = await supabase.from("whatsapp_senders").select("id,label,state,enabled")
+    .eq("org_id",context.orgId).eq("enabled",true).order("label").limit(10);
+  if (senderResult.error) return { success:false,error:"WhatsApp senders could not be loaded." };
+  const senders = (senderResult.data ?? []) as WhatsAppSenderOption[];
+  const activeSenderIds = new Set(senders.map(sender=>sender.id));
+  const channels: PublishingChannelOption[] = (channelData ?? []).filter(channel=>activeSenderIds.has(channel.sender_id)).map((channel) => ({
     id: channel.id,
+    senderId: channel.sender_id,
     name: channel.name,
     participantCount:
       typeof channel.metadata?.participant_count === "number"
@@ -152,6 +158,8 @@ export async function getScheduledPostEdit(
       unavailableDestinationCount:
         currentChannelIds.length - selectedChannelIds.length,
       timezone: context.timezone,
+      senderId:post.sender_id ?? "",
+      senders,
     },
   };
 }
