@@ -1,6 +1,6 @@
 # Start Here: PopaPost Agent Handoff
 
-> Last updated: December 3, 2026
+> Last updated: December 5, 2026
 > Audience: AI coding agents and engineers entering the repository
 > Goal: obtain enough verified context to start useful work without reopening settled decisions or endangering real delivery data
 
@@ -11,6 +11,12 @@ code and evidence that own the requested behavior. Plans explain intent; current
 code, migrations, runtime state, and focused checks prove reality.
 
 ## Current Checkpoint
+
+- December 5: web release `666368cf14bb6249` adds group/time clash warnings
+  across all sender numbers, with explicit acknowledgement before continuing.
+  It uses a tenant-scoped read-only check; no migration or schedule changes.
+  Public health and the real cross-number warning passed. The scheduler, WAHA,
+  public website and Covenant were not restarted. See the latest progress entry.
 
 - December 3: the independent static website is live at https://popapost.com.
   Its source and deployment are in `apps/marketing` and `deploy/marketing`.

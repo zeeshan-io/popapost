@@ -28,6 +28,9 @@ import { finalizePostAction, preparePostUploadAction } from "./actions";
 
 export type { PublishingChannelOption } from "@/lib/posts/types";
 
+import {ScheduleClashWarning} from "@/components/schedule-clash-warning";
+import {useScheduleClashCheck} from "@/components/use-schedule-clash-check";
+
 type SubmissionStage = "idle" | "preparing" | "uploading" | "finalizing" | "success";
 
 export function CreatePostForm({
@@ -57,7 +60,9 @@ export function CreatePostForm({
   const [fieldErrors, setFieldErrors] = useState<PublicationErrors>({});
   const [formError, setFormError] = useState<string>();
   const [stage, setStage] = useState<SubmissionStage>("idle");
-  const pending = stage !== "idle" && stage !== "success";
+  const clashCheck=useScheduleClashCheck({senderId,channelIds:selectedIds,
+    slots:scheduledLocal?[{date:scheduledLocal.split('T')[0]??'',time:scheduledLocal.split('T')[1]??''}]:[],});
+  const pending = clashCheck.checking || (stage !== "idle" && stage !== "success");
 
   useEffect(() => {
     if (!file) {
@@ -149,6 +154,7 @@ export function CreatePostForm({
       return;
     }
 
+    if(!await clashCheck.check())return;
     setFieldErrors({});
     setStage("preparing");
     const prepared = await preparePostUploadAction(input);
@@ -377,6 +383,9 @@ export function CreatePostForm({
         </div>
       </section>
 
+      {clashCheck.error&&<Alert tone="error">{clashCheck.error}</Alert>}
+      <ScheduleClashWarning clashes={clashCheck.clashes} timezone={timezone} acknowledged={clashCheck.acknowledged} onAcknowledge={clashCheck.setAcknowledged} disabled={pending}/>
+
       <section className="rounded-md border bg-card p-4" aria-labelledby="review-heading">
         <h2 id="review-heading" className="text-base font-semibold">Review</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -404,7 +413,7 @@ export function CreatePostForm({
           Cancel
         </Link>
         <Button type="submit" size="mobile" disabled={pending}>
-          {stage === "preparing"
+          {clashCheck.checking ? "Checking for clashes…" : stage === "preparing"
             ? "Preparing…"
             : stage === "uploading"
               ? "Uploading…"

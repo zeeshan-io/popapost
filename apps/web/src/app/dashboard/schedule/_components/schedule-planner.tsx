@@ -3,13 +3,16 @@ import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import {getScheduleCalendarDays,validateBulkSchedule,type BulkScheduleInput,type WhatsAppSenderOption} from "@popapost/core";
+import {getScheduleCalendarDays,validateBulkSchedule,type BulkScheduleInput,type WhatsAppSenderOption,type ScheduleClash,scheduleClashFingerprint} from "@popapost/core";
 import {Alert,Button,Checkbox,Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,Input,Label,cn} from "@popapost/ui";
 import type {ContentItem} from "@/lib/content/data";
 import type {PublishingChannelOption} from "@/lib/posts/types";
 import {MessagePreview} from "@/components/message-preview";
 import {WhatsAppSenderPicker} from "@/components/whatsapp-sender-picker";
 import {searchContentAction,scheduleContentAction} from "../../content/actions";
+
+import {checkScheduleClashesAction} from "../actions";
+import {ScheduleClashWarning} from "@/components/schedule-clash-warning";
 
 const weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 export function SchedulePlanner({content,senders,channels,timezone,month:initialMonth,todayDate,initialContentId,initialDay,initialOpen=false}:{
@@ -21,6 +24,7 @@ export function SchedulePlanner({content,senders,channels,timezone,month:initial
   const[senderId,setSenderId]=useState(""),[groups,setGroups]=useState<string[]>([]),[dates,setDates]=useState<string[]>(initialDay&&initialDay>=todayDate?[initialDay]:[]);
   const[times,setTimes]=useState(["18:00"]),[overrides,setOverrides]=useState<Record<string,string[]>>({});
   const[review,setReview]=useState<BulkScheduleInput|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[saved,setSaved]=useState<{occurrences:number;deliveries:number}|null>(null);
+  const [clashes,setClashes]=useState<ScheduleClash[]>([]),[acknowledged,setAcknowledged]=useState(false);
   const searchVersion=useRef(0),dialogRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(initialOpen){setOpen(true);if(initialDay&&initialDay>=todayDate){setDates([initialDay]);setMonth(initialDay.slice(0,7));}if(initialContentId){const item=content.find(value=>value.id===initialContentId);if(item)setSelected(item);}}},[initialOpen,initialDay,initialContentId]);
   useEffect(()=>{dialogRef.current?.scrollTo({top:0});},[review,saved]);
@@ -36,22 +40,30 @@ export function SchedulePlanner({content,senders,channels,timezone,month:initial
   function selectDate(date:string){setDates(current=>current.includes(date)?current.filter(value=>value!==date):[...current,date]);setError("");}
   function selectWeekday(index:number){const matching=days.filter((day,dayIndex)=>day.isCurrentMonth&&day.date>todayDate&&dayIndex%7===index).map(day=>day.date);setDates(current=>[...new Set([...current,...matching])]);setError("");}
   function customTime(date:string,index:number,value:string){setOverrides(current=>({...current,[date]:(current[date]??times).map((time,i)=>i===index?value:time)}));}
-  function beginReview(){
+  async function beginReview(){
+    if(busy)return;
     if(!selected){setError("Choose content from your library first.");return;}
     const input:BulkScheduleInput={requestId:crypto.randomUUID(),contentId:selected.id,contentVersion:selected.updated_at,senderId,channelIds:groups,
       slots:sortedDates.flatMap(date=>(overrides[date]??times).map(time=>({date,time})))};
     const validated=validateBulkSchedule(input,timezone);
     if(!validated.success){setError(Object.values(validated.errors).join(" "));return;}
-    setError("");setReview(input);
+    setError("");setBusy(true);setClashes([]);setAcknowledged(false);
+    try{const checked=await checkScheduleClashesAction({...input,excludeBatchId:input.requestId});
+      if(!checked.success){setError(checked.error);return;}
+      setClashes(checked.clashes);setReview(input);
+    }catch{setError("Schedule clashes could not be checked. Try again before saving.");}finally{setBusy(false);}
   }
   async function confirm(){if(!review||busy)return;setBusy(true);setError("");
-    try{const result=await scheduleContentAction(review);if(!result.success){setError(result.error);return;}setSaved({occurrences:result.occurrences,deliveries:result.deliveries});router.refresh();}
+    try{const checked=await checkScheduleClashesAction({...review,excludeBatchId:review.requestId});
+      if(!checked.success){setError(checked.error);return;}
+      if(checked.clashes.length&&(!acknowledged||scheduleClashFingerprint(checked.clashes)!==scheduleClashFingerprint(clashes))){setClashes(checked.clashes);setAcknowledged(false);return;}
+      const result=await scheduleContentAction(review);if(!result.success){setError(result.error);return;}setSaved({occurrences:result.occurrences,deliveries:result.deliveries});router.refresh();}
     catch{setError("The save could not be confirmed. Keep this review open and try again; it will not create the same batch twice.");}finally{setBusy(false);}
   }
   function finish(){
     setOpen(false);const url=new URL(window.location.href);url.searchParams.delete("plan");url.searchParams.delete("content");
     if(saved&&review){url.searchParams.set("view","calendar");url.searchParams.set("month",review.slots[0]?.date.slice(0,7)??month);url.searchParams.set("day",review.slots[0]?.date??todayDate);}
-    router.replace(`${url.pathname}?${url.searchParams}`);setReview(null);setSaved(null);setDates([]);setOverrides({});setGroups([]);setError("");
+    router.replace(`${url.pathname}?${url.searchParams}`);setReview(null);setSaved(null);setClashes([]);setAcknowledged(false);setDates([]);setOverrides({});setGroups([]);setError("");
   }
   return <><Button size="mobile" onClick={()=>{setError("");setOpen(true);}}>＋ Plan schedule</Button>
     <Dialog open={open} onOpenChange={value=>{if(!busy){if(!value)finish();else setOpen(true);}}}><DialogContent ref={dialogRef} className="max-h-[94dvh] w-[calc(100%-1rem)] max-w-6xl overflow-y-auto p-0 [&>button]:right-4 [&>button]:top-4 [&>button]:size-11">
@@ -59,12 +71,13 @@ export function SchedulePlanner({content,senders,channels,timezone,month:initial
       <div className="space-y-5 p-4 sm:p-7">
         {error&&<Alert tone="error">{error}</Alert>}
         {saved?<div className="space-y-5 py-8 text-center"><div className="mx-auto flex size-14 items-center justify-center rounded-lg bg-primary-soft text-2xl text-primary">✓</div><h2 className="text-xl font-semibold">{saved.occurrences} {saved.occurrences===1?"post":"posts"} scheduled</h2><p className="text-sm text-muted-foreground">{saved.deliveries} group deliveries · {timezone}</p><Button size="mobile" onClick={finish}>View schedule</Button></div>:review&&selected?<>
+          <ScheduleClashWarning clashes={clashes} timezone={timezone} acknowledged={acknowledged} onAcknowledge={setAcknowledged} disabled={busy}/>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"><MessagePreview imageUrl={selected.imageUrl} caption={selected.caption}/><section className="space-y-5">
             <div className="rounded-lg border bg-primary-soft p-5"><p className="text-xs font-semibold uppercase tracking-wide text-primary">{selected.category}</p><h2 className="mt-1 text-lg font-semibold">{selected.title}</h2><dl className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-xs text-muted-foreground">Send from</dt><dd className="mt-1 font-medium">{senders.find(s=>s.id===review.senderId)?.label}</dd></div><div><dt className="text-xs text-muted-foreground">Total deliveries</dt><dd className="mt-1 font-medium">{review.slots.length} posts × {review.channelIds.length} groups = {review.slots.length*review.channelIds.length}</dd></div></dl><p className="mt-4 break-words text-sm text-muted-foreground">{channels.filter(c=>review.channelIds.includes(c.id)).map(c=>c.name).join(" · ")}</p></div>
             <div><h3 className="mb-2 text-sm font-semibold">Posting times · {timezone}</h3><ol className="max-h-72 divide-y overflow-y-auto rounded-lg border">{review.slots.map(slot=><li key={`${slot.date}-${slot.time}`} className="flex justify-between gap-4 bg-card px-4 py-3 text-sm"><span>{new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date(`${slot.date}T12:00:00Z`))}</span><time className="font-medium">{slot.time}</time></li>)}</ol></div>
             <p className="text-xs leading-5 text-muted-foreground">Each post keeps this content version and sender. Later library edits do not change this reviewed schedule.</p>
-          </section></div><div className="flex flex-wrap justify-between gap-3 border-t pt-5"><Button variant="secondary" size="mobile" disabled={busy} onClick={()=>{setReview(null);setError("");}}>Back to planning</Button><Button size="mobile" disabled={busy} onClick={()=>void confirm()}>{busy?"Saving schedule…":`Confirm ${review.slots.length} ${review.slots.length===1?"post":"posts"}`}</Button></div>
-        </>:<>
+          </section></div><div className="flex flex-wrap justify-between gap-3 border-t pt-5"><Button variant="secondary" size="mobile" disabled={busy} onClick={()=>{setReview(null);setError("");}}>Back to planning</Button><Button size="mobile" disabled={busy||(clashes.length>0&&!acknowledged)} onClick={()=>void confirm()}>{busy?"Saving schedule…":`Confirm ${review.slots.length} ${review.slots.length===1?"post":"posts"}`}</Button></div>
+        </>:<fieldset disabled={busy} className="min-w-0 space-y-5">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <div className="space-y-5">
               <section className="space-y-3 rounded-lg border bg-card p-4"><h2 className="font-semibold"><span className="mr-2 text-primary">1</span> Choose content</h2><Input type="search" aria-label="Find content" placeholder="Search your content library…" className="min-h-11" value={search} onChange={e=>setSearch(e.target.value)}/>
@@ -87,8 +100,8 @@ export function SchedulePlanner({content,senders,channels,timezone,month:initial
                 {!!dates.length&&<details className="rounded-md border"><summary className="cursor-pointer px-3 py-3 text-sm font-medium">Adjust individual dates <span className="font-normal text-muted-foreground">· Optional</span></summary><div className="max-h-72 divide-y overflow-y-auto border-t">{sortedDates.map(date=><div key={date} className="space-y-2 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-medium">{date}{overrides[date]?" · Custom":""}</p><button type="button" className="min-h-9 px-2 text-xs text-primary underline" onClick={()=>setDates(current=>current.filter(value=>value!==date))}>Remove date</button></div><div className="flex flex-wrap items-center gap-2">{(overrides[date]??times).map((time,index)=><Input key={index} type="time" className="min-h-11 w-32" aria-label={`Posting time ${index+1} on ${date}`} value={time} onChange={e=>customTime(date,index,e.target.value)}/>)}{(overrides[date]??times).length<3&&<Button variant="ghost" size="mobile" onClick={()=>setOverrides(current=>({...current,[date]:[...(current[date]??times),""]}))}>＋ Time</Button>}{overrides[date]&&<button type="button" className="min-h-11 text-xs text-primary underline" onClick={()=>setOverrides(current=>{const next={...current};delete next[date];return next;})}>Use shared times</button>}</div></div>)}</div></details>}
               </section>
             </div>
-          </div><div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5"><p className="text-sm text-muted-foreground">{sortedDates.reduce((count,date)=>count+(overrides[date]??times).length,0)} posts · {groups.length} {groups.length===1?"group":"groups"}</p><Button size="mobile" onClick={beginReview}>Review schedule →</Button></div>
-        </>}
+          </div><div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5"><p className="text-sm text-muted-foreground">{sortedDates.reduce((count,date)=>count+(overrides[date]??times).length,0)} posts · {groups.length} {groups.length===1?"group":"groups"}</p><Button size="mobile" disabled={busy} onClick={()=>void beginReview()}>{busy?"Checking for clashes…":"Review schedule →"}</Button></div>
+        </fieldset>}
       </div>
     </DialogContent></Dialog>
   </>;

@@ -2,9 +2,36 @@
 
 > Single source of truth for implementation status. Update after each sub-step, review, migration, build, and runtime verification.
 
-**Last updated:** December 3, 2026
+**Last updated:** December 5, 2026
 **Current phase:** Cloud publishing enabled on Contabo after the confirmed single-send test and paired-session restart proof
 **Current focus:** Content-first publishing with reusable messages, week/month/agenda planning, shared times and date overrides, native JPEG/PNG posters and text-only updates. The owner confirmed the first hosted test arrived once. The continuous worker is healthy and the pilot banner is disabled. Connection UI and invitation preview polish is being released. The [current release scope](MASJID_KHADIJAH_CLOUD_RELEASE.md) governs this work.
+
+## December 5 - Cross-number schedule clash warnings
+
+- Added a tenant-scoped, read-only check of selected group/time combinations
+  against posts from every sender in the workspace. Matching uses the private
+  WhatsApp group identity, not the sender-specific channel row or display name.
+  The browser receives only post title/ID, group name, sender label and time.
+- Bulk review displays an amber warning and requires acknowledgement to continue.
+  Confirmation rechecks for newly introduced clashes. Individual creation/edit
+  forms use the same warning and recheck on submission. Changing the reviewed
+  schedule or conflict details clears acknowledgement. Canceled/draft posts,
+  the edited post itself, and retries of the same bulk request are excluded.
+- No schema, existing schedule or delivery-worker changes. This is an advisory
+  check at review/submission time, not a database uniqueness rule or an atomic
+  reservation across simultaneous administrators. Failed or truncated checks
+  ask the operator to retry instead of claiming that no clash exists.
+- Nine focused domain tests, web TypeScript and the VPS production build passed.
+  Web release `666368cf14bb6249` is live. All 38 existing Server Actions remain
+  compatible with the persistent key. Public health/sign-in protections passed;
+  worker, WAHA, marketing and Covenant container identities/start times stayed
+  unchanged during the web-only cutover.
+- The owner explicitly approved the one-hour recorded Developer support session
+  after automatic review required specific access authorization. Live draft-only
+  verification showed the real December 11 clash across both sender labels and
+  both Masjid groups. Confirmation was disabled until acknowledgement, a free
+  time cleared the warning, and a new review reset acknowledgement. No schedule
+  or message was saved/sent. The draft was closed and support access ended.
 
 ## December 3 - Public Popapost website and contact email
 

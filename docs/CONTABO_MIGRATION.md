@@ -7,9 +7,12 @@ The separate public marketing site now serves https://popapost.com/ on private
 port 3047; the application remains on 3045. See [marketing deployment](../deploy/marketing/README.md)
 for the static release and rollback. Publishing it did not restart the application,
 WhatsApp provider, scheduler or the independently running Covenant service.
-Current web release: `04d2f9cf915c3d56` (image-first content form, explicit 6 MB
-poster errors and direct entry for verified returning sessions, plus the earlier
-connection/group UI, invitation previews and deployment compatibility repair).
+Current web release: `666368cf14bb6249` (December 5 cross-number schedule
+clash warnings in bulk planning and individual creation/editing, plus the earlier
+image-first form, upload feedback, returning sessions, connection/group UI,
+invitation previews and persistent Server Actions compatibility repair).
+Previous web release `04d2f9cf915c3d56` is retained for rollback. The clash update
+needed no database migration and did not change existing scheduled posts.
 Worker image `0518f58c3eda9cfc` is now running continuously after the confirmed
 cloud test. Earlier web releases are retained for rollback.
 Verified in the November 24–25 deployment: strict SSH key authentication,
@@ -41,7 +44,12 @@ option, not an OVH purchase. Do not place another order.
 
 ## Access and release preparation
 
-Latest web archive: `04d2f9cf915c3d56`, 232 files, SHA256
+Latest web archive: `666368cf14bb6249`, 238 files, SHA256
+`a55afc42d0c7e4f815a5eb109cb734fc83df7fd414903d4d72463aa134111f47`.
+Production build, 38-action backward compatibility, public health and live
+read-only warning/acknowledgement checks passed. The provider, worker, public
+marketing site and Covenant container identities/start times were preserved.
+Earlier image-first archive: `04d2f9cf915c3d56`, 232 files, SHA256
 `bf5def75b5a47622622c1dee3c79a552b0a06e9632a3fefa8437307f264cb65b`.
 The earlier UI-only candidate `68b1a222b6a6dc70` was not activated. Final build,
 38-action compatibility and private health checks passed. Public activation and
